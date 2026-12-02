@@ -20,7 +20,7 @@ THRESHOLDS = {"reading": 0.9, "inflection": 0.8, "capital": 0.95}
 # forms whose readings turn on sense or syntax the model judged badly in review (2 Dec 2026):
 # at (å only before an infinitive), vide (vet, vite), andet/anden (annet, andre, annen),
 # lidt (litt or suffered), knap (knapp, knapt), høi (høy or a mound), and Fader for God
-UNDECIDED = {"at", "vide", "andet", "anden", "lidt", "knap", "høi", "fader", "faderen", "faders", "faderens"}
+UNDECIDED = {"at", "vide", "andet", "anden", "lidt", "knap", "høi", "fader", "faderen", "faders", "faderens", "see"}
 
 
 def text_hash(text: str) -> str:
