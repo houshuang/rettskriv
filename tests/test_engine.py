@@ -102,6 +102,18 @@ class Names(unittest.TestCase):
         self.assertNotIn("Aand", NOB.names)
 
 
+class KeptSpellings(unittest.TestCase):
+    def test_kept_modern_spelling_loses_the_noun_capital(self):
+        self.assertEqual(modern("Vi troe paa Lykkens favre Miner"), "Vi tror på lykkens fagre miner")
+        self.assertEqual(modern("i Byens Gader"), "i byens gater")
+
+    def test_kept_old_or_ambiguous_spelling_keeps_its_capital(self):
+        self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
+        self.assertIn("Sprogets", modern("det norske Sprogets Lyde"))  # sproget → språket
+        self.assertEqual(modern("den Anden kom"), "den Anden kom")     # annen or the duck
+        self.assertEqual(modern("om Dag og Nat"), "om dag og natt")    # Dag only as a first name stays
+
+
 class SourceLines(unittest.TestCase):
     def test_titles_in_a_source_line_stay_as_printed(self):
         NOB.nouncaps = True

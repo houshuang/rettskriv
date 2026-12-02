@@ -50,6 +50,10 @@ PRONOUN_OBJECTS = {"sig", "ham", "hende", "dem", "os", "mig", "dig", "eder", "je
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME_SHARE = 0.5
+NAME_NOTE = re.compile(r"\bname", re.I)
+# kept spellings whose capital usually means God or Scripture (den himmelske Faders, i Bibelen)
+SACRED_KEPT = {"faderen", "faders", "faderens", "sønnen", "sønnens", "herres", "frelsers",
+               "bibelen", "bibelens", "skriften", "skriftens", "almægtige"}
 PARTICLES = {"prep", "adv", "konj", "sbu", "interj"}
 PATRONYMIC = ("søn", "sen", "son", "datter", "dotter", "døtter")
 ROMAN = re.compile(r"[IVXLCDM]+")
@@ -444,6 +448,46 @@ class Engine:
 
         return name(prev) or patronymic(nxt)
 
+    def kept_noun_capital(self, token: Token, entry, entries) -> bool:
+        """Whether a word whose spelling the lexicon keeps (lykkens, livets, himlen) drops its
+        noun capital. Only when nothing argues for keeping it: the form is valid modern
+        bokmål as printed (troe, ræven, syndernes are not: lowering them makes a new error),
+        no other row reads it as another word (anden → annen), its note names no name
+        (Dag, Liv, Half), the bank knows it only as a common noun, and modern text does not
+        write it capitalised (Kongen, Lien)."""
+        low = token.lower
+        if (
+            not self.nouncaps or token.initial or token.upper or token.text != token.text[:1] + low[1:]
+            or token.text in self.names or low in KEEP_CAPITAL or low in SACRED_KEPT
+            or any(not e.keep for e in entries) or NAME_NOTE.search(entry.note or "")
+        ):
+            return False
+        tags, base = self.bank.tags(low), low
+        if not tags and low.endswith("s") and len(low) > 3:
+            # a genitive: the base's noun and name readings decide (livet is also a participle)
+            base = low[:-1]
+            tags = self.bank.tags(base) & {"subst", "prop"}
+        if tags != {"subst"} or self.archaism.archaic(base) or self.old_family(base):
+            return False
+        upper_use = self.archaism.modern(base[:1].upper() + base[1:])
+        return not (upper_use > 0 and upper_use >= NAME_SHARE * self.archaism.modern(base))
+
+    def old_family(self, low: str) -> bool:
+        """Whether a form belongs to a word the lexicon or the rules respell (billeder: billede
+        → bilde; sprogets: sproget → språket; gut → gutt): an old spelling, even where the
+        bank also lists it."""
+        stems = {low}
+        for ending in ("ene", "ers", "er", "et", "en", "e", "s"):
+            if low.endswith(ending) and len(low) - len(ending) >= 3:
+                stem = low[: -len(ending)]
+                stems.update({stem, stem + "e", stem + "et", stem + "en"})
+        for form in stems:
+            if any(not e.keep and e.target != form for e in self.lexicon.get(form, [])):
+                return True
+            if isinstance(self.rule_target(form), tuple):
+                return True
+        return False
+
     def hyphen_parts(self, tokens: list[Token]) -> None:
         """The part after a hyphen in a place or person name stays as printed (Hardanger-Fjeld,
         not Hardanger-fjell); the Holy Spirit keeps its capital (Hellig-Ånd, Hellig Ånd)."""
@@ -536,7 +580,9 @@ class Engine:
             for entry in entries:
                 if self.matches(entry, tokens, i, words):
                     if entry.keep:
-                        token.out = token.text
+                        compound = (i > 0 and tokens[i - 1].text == "-") or (i + 1 < len(tokens) and tokens[i + 1].text == "-")
+                        lowered = not compound and self.kept_noun_capital(token, entry, entries)
+                        token.out = low if lowered else token.text
                         token.reason = f"lexicon-keep:{entry.line}"
                     else:
                         token.out = self.case(token, entry.target)
