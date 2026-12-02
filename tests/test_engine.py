@@ -83,6 +83,32 @@ class Names(unittest.TestCase):
         result = NOB.modernise("og Lie sagde").text
         self.assertEqual(result, "og Lie sa")
 
+    def test_old_spelling_that_is_also_a_surname_names_nothing(self):
+        # «Af» and «Øie» are modern surnames, but here old spellings of av and øye
+        NOB.nouncaps = True
+        NOB.learn_book(["Af Hjertet tiltræde", "et Øie Fred"])
+        self.assertNotIn("Hjertet", NOB.names)
+        self.assertNotIn("Fred", NOB.names)
+        self.assertEqual(NOB.modernise("i Hjertet inn").text, "i hjertet inn")
+
+    def test_names_in_a_list_still_protect_each_other(self):
+        NOB.nouncaps = True
+        NOB.learn_book(["Sem, Kam og Jafet"])
+        self.assertIn("Kam", NOB.names)
+
+    def test_old_spelled_word_next_to_a_name_is_no_name(self):
+        NOB.nouncaps = True
+        NOB.learn_book(["den onde Aand Europa"])
+        self.assertNotIn("Aand", NOB.names)
+
+
+class LinesAndCompounds(unittest.TestCase):
+    def test_hyphen_part_follows_the_first(self):
+        self.assertEqual(modern("over Hardanger-Fjeld"), "over Hardanger-Fjeld")
+        self.assertEqual(modern("Den Hellig-Aand bringer"), "Den Hellig-Ånd bringer")
+        self.assertEqual(modern("den Hellig Aand"), "den Hellig Ånd")
+        self.assertEqual(modern("han saae Dyre Vaa"), "han så Dyre Vaa")
+
 
 class Nynorsk(unittest.TestCase):
     def test_garborg(self):

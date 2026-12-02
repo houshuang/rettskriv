@@ -122,18 +122,27 @@ class Engine:
                 if (
                     prev is not None and not token.initial and prev.capitalised
                     and token.lower not in self.lexicon
-                    and self.bank.proper_only(prev.text) and prev.lower not in KEEP_CAPITAL
+                    and self.proper_name(prev.text) and prev.lower not in KEEP_CAPITAL
                     and (not prev.lower.endswith(("s", "u")) or prev.lower in FIRST_NAMES_IN_S)
                 ):
                     self.names.add(token.text)
                 # next to a known proper name (Jonas Lie, Ole Berg): a full name
                 # (only for forms that are no known word: «Jesu Hænder» makes no name of Hænder)
                 for other in (prev, nxt):
-                    if other is not None and other.capitalised and self.bank.proper_only(other.text):
+                    if other is not None and other.capitalised and self.proper_name(other.text):
                         if not self.bank.common(token.lower) and token.lower not in self.lexicon:
                             self.names.add(token.text)
-                if self.bank.proper_only(token.text):
+                if self.proper_name(token.text):
                     self.names.add(token.text)
+
+    def proper_name(self, text: str) -> bool:
+        """Only a name in the bank, and no old spelling the lexicon turns into a common
+        word: «Af», «Øie», «Fjeld» are modern surnames, but in these books av, øye, fjell
+        (a verse line opening «Af Hjertet» made a name of Hjertet for the whole book)."""
+        return self.bank.proper_only(text) and not any(
+            not e.keep and any(self.bank.common(t) for t in e.target.split())
+            for e in self.lexicon.get(text.lower(), [])
+        )
 
     # -- per word ---------------------------------------------------------
 
@@ -427,6 +436,20 @@ class Engine:
 
         return name(prev) or patronymic(nxt)
 
+    def hyphen_parts(self, tokens: list[Token]) -> None:
+        """The part after a hyphen in a place or person name stays as printed (Hardanger-Fjeld,
+        not Hardanger-fjell); the Holy Spirit keeps its capital (Hellig-Ånd, Hellig Ånd)."""
+        for i in range(len(tokens) - 2):
+            first, gap, part = tokens[i], tokens[i + 1], tokens[i + 2]
+            if not (first.word and gap.text in ("-", " ") and part.word and first.capitalised and part.capitalised):
+                continue
+            if part.upper or first.out is None or part.out is None:
+                continue
+            if gap.text == "-" and self.is_name(first):
+                part.out, part.reason = part.text, "name"
+            elif first.lower == "hellig" and part.lower.startswith(("aand", "ånd")):
+                part.out = part.out[:1].upper() + part.out[1:]
+
     @staticmethod
     def literal(tokens: list[Token], i: int) -> bool:
         """A Roman numeral (VII), a word glued to a number (2net) or the first part of a
@@ -548,6 +571,7 @@ class Engine:
         pending = [i for i in words if not self.decide(tokens, i, words, second_pass=False)]
         for i in pending:
             self.decide(tokens, i, words, second_pass=True)
+        self.hyphen_parts(tokens)
         result = Result(join(tokens), tokens)
         result._map = offset_map(tokens)
         for t in tokens:
