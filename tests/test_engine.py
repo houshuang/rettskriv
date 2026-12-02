@@ -114,6 +114,16 @@ class KeptSpellings(unittest.TestCase):
         self.assertEqual(modern("om Dag og Nat"), "om dag og natt")    # Dag only as a first name stays
 
 
+class LexiconRows(unittest.TestCase):
+    def test_held_arbejde_and_imperative_sig(self):
+        self.assertEqual(modern("O Held os"), "O hell oss")
+        self.assertEqual(modern("et haardt Arbejde"), "et hardt arbeid")
+        self.assertEqual(modern("vi maa arbejde"), "vi må arbeide")
+        self.assertEqual(modern("han arbejdede"), "han arbeidet")
+        self.assertEqual(modern("Ja, bare sig det"), "Ja, bare si det")
+        self.assertEqual(modern("han satte sig ned"), "han satte seg ned")
+
+
 class SourceLines(unittest.TestCase):
     def test_titles_in_a_source_line_stay_as_printed(self):
         NOB.nouncaps = True

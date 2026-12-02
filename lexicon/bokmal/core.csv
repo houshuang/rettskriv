@@ -9,6 +9,7 @@ sig,=,prev=og;notnext=selv|sjelv,og sig din herre: imperative of sige (say),core
 sig,=,prevbreak,"Ja, sig ikke det: imperative after punctuation",core
 sig,=,initial,Sig at sentence start can be the imperative of sige (say),core
 sig,=,next=mig|os|dig|mej,sig mig: tell me (si meg) or reflexive,acceptance
+sig,si,prev=bare|ja|nej|nei|blot;next=det|ham|hende|mig|os|dem,"bare sig det, ja sig ham: imperative of sige (say)",core
 sig,seg,,,core
 mig,meg,,,core
 dig,deg,,,core
@@ -681,3 +682,7 @@ aand,ånd,,old spelling of ånd; a lexicon row so a neighbouring name cannot mak
 vaa,=,cap;mid,name Vaa (Dyre Vaa; the farm Vaa) mid-sentence; lower-case vaa is the common word,core
 vaa,vå,,the common word (wet; danger),core
 pot,pott,,the old measure; modern spelling pott,core
+held,hell,,the noun luck (O Held os); held is no bokmål word,core
+arbejde,arbeid,cap;mid;nouncaps,the noun (et Arbejde) in a noun-capitalising book; arbeide is the verb,core
+arbejde,arbeide,,the verb,core
+arbejdede,arbeidet,,past tense; the conditional arbejde rows hide the stem from the weak-past rule,core
