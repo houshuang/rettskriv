@@ -50,19 +50,29 @@ def tokenise(text: str, verse: bool = False) -> list[Token]:
     return tokens
 
 
+# a list marker opening a text, a line or a sentence: 1) a) ¹) (3)
+MARKER = r"\s*[(\[]?(?:\d{1,3}|[a-zA-Z]|[¹²³⁴⁵⁶⁷⁸⁹⁰]+)[)\]]\s*$"
+ITEM_START = re.compile(r"^" + MARKER)
+ITEM_AFTER = re.compile(r"(?:\n|[.!?:]\s+)" + MARKER)
+
+
 def mark_initial(tokens: list[Token], verse: bool) -> None:
-    before = ""
+    before, prefix = "", ""
     for index, token in enumerate(tokens):
         if not token.word:
             before += token.text
+            prefix += token.text
             continue
         gap = before
         stripped = before.rstrip(OPENERS)
+        item = ITEM_START.match(prefix) or ITEM_AFTER.search(prefix[-30:])
         token.initial = (
             not stripped.strip()
             or (bool(SENTENCE_END.search(stripped)) and abbreviation(tokens, index) != "that is")
             or (verse and "\n" in gap)
+            or bool(item)
         )
+        prefix += token.text
         if token.initial and not (verse and "\n" in gap) and abbreviation(tokens, index) == "unit":
             token.meta["after_unit"] = True  # the engine decides: a noun continues the sentence
         before = token.text

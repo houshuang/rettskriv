@@ -102,6 +102,18 @@ class Names(unittest.TestCase):
         NOB.learn_book(["den onde Aand Europa"])
         self.assertNotIn("Aand", NOB.names)
 
+    def test_old_spelled_noun_after_a_genitive_name_is_no_name(self):
+        self.assertEqual(modern("Guds Naade og Herrens Haand og Josefs Raad"), "Guds nåde og Herrens hånd og Josefs råd")
+
+    def test_an_adjective_used_as_a_noun_is_no_name(self):
+        self.assertEqual(modern("og de Smaa og det Bedste"), "og de små og det beste")
+        self.assertEqual(modern("hans Bys lavere Tage"), "hans bys lavere tak")   # a capital verb is a noun
+        self.assertEqual(modern("og den Almægtige"), "og den Allmektige")
+
+    def test_a_list_marker_opens_a_sentence(self):
+        self.assertEqual(modern("10) Naar Vidnet lyver"), "10) Når vitnet lyver")
+        self.assertEqual(modern("Han kom. 2) Vogte dig"), "Han kom. 2) Vokte deg")
+
 
 class KeptSpellings(unittest.TestCase):
     def test_kept_modern_spelling_loses_the_noun_capital(self):
@@ -110,6 +122,16 @@ class KeptSpellings(unittest.TestCase):
 
     def test_kept_old_or_ambiguous_spelling_keeps_its_capital(self):
         self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
+
+    def test_a_kept_word_takes_å_for_aa(self):
+        self.assertEqual(modern("han kom maaske paany"), "han kom måske påny")
+        NOB.learn_book(["han kom maaske"])  # the book writes it in lower case: a capital is no name
+        self.assertEqual(modern("Maaske kom han"), "Måske kom han")
+
+    def test_a_kept_name_or_homograph_keeps_aa(self):
+        NOB.lowered = set()
+        self.assertIn("Baard", modern("da sagde Baard til ham"))
+        self.assertIn("vaaged", modern("han vaaged hele Natten"))
 
     def test_a_genitive_follows_its_noun(self):
         self.assertIn("språkets", modern("det norske Sprogets Lyde"))

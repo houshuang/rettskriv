@@ -71,7 +71,7 @@ FIRST_NAMES_IN_S = {"mogens", "hans", "klaus", "claus", "nils", "niels", "lars",
                     "matias", "tobias", "nikolaus", "paulus", "petrus", "julius", "ambrosius", "erasmus"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
                 "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
-                "høieste", "høiestes", "høyeste", "høyestes"}  # den Høiestes Kraft: God
+                "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige"}  # den Høiestes Kraft: God
 
 
 @dataclass
@@ -92,6 +92,7 @@ class Engine:
         self.lexicon = lexmod.load(lang)
         self.archaism = Archaism(lang)
         self.names: set[str] = set()
+        self.lowered: set[str] = set()
         self.nouncaps = False
         self.year: int | None = None
         trusted = ROOT / "data" / "trusted-chains.json"
@@ -106,9 +107,12 @@ class Engine:
         """Book-level context: whether nouns are capitalised, and which capitalised
         forms occur in a name context anywhere in the book (those are protected)."""
         self.names = set()
+        self.lowered = set()
         capital = lower = 0
         for text in texts:
             for token in self.tokenise(text):
+                if token.word and not token.capitalised:
+                    self.lowered.add(token.text)
                 if token.word and not token.initial and self.bank.tags(token.lower) == {"subst"}:
                     if token.capitalised:
                         capital += 1
@@ -451,7 +455,7 @@ class Engine:
                 other.text.endswith("s") and other.lower not in FIRST_NAMES_IN_S
                 and other.text not in self.names and "prop" not in self.bank.tags(other.text)
             )
-            return not (genitive and token is not None and self.bank.common(token.lower))
+            return not (genitive and token is not None and self.common_word(token.lower))
 
         def patronymic(other: Token | None) -> bool:
             return (
@@ -460,6 +464,23 @@ class Engine:
             )
 
         return name(prev) or patronymic(nxt)
+
+    def one_respelling(self, low: str) -> bool:
+        """An old spelling the lexicon respells one way, whatever its capital: an adjective
+        used as a noun (de Smaa, Noget, det Bedste) is that word, not a name."""
+        rows = self.lexicon.get(low, [])
+        if len(rows) != 1 or rows[0].keep or rows[0].when:
+            return False
+        # a capitalised verb is a noun we do not know (Tage: roofs, not ta)
+        tags = {t.split(":")[0] for t in self.bank.tags(rows[0].target)} - {"symb", "fork"}
+        return bool(tags) and tags != {"verb"}
+
+    def common_word(self, low: str) -> bool:
+        """A common word in modern text or in an old spelling the lexicon respells as one
+        (naade: nåde), so «Guds Naade» is no name."""
+        return self.bank.common(low) or any(
+            not e.keep and not e.when and any(self.bank.common(t) for t in e.target.split())
+            for e in self.lexicon.get(low, []))
 
     def kept_noun_capital(self, token: Token, entry, entries) -> bool:
         """Whether a word whose spelling the lexicon keeps (lykkens, livets, himlen) drops its
@@ -574,7 +595,7 @@ class Engine:
         if (
             self.nouncaps and token.capitalised and not token.initial and not token.upper
             and low not in CAPITAL_FUNCTION_WORDS and low not in KEEP_CAPITAL
-            and not self.noun_reading(low)
+            and not self.noun_reading(low) and not self.one_respelling(low)
         ):
             # capitalised mid-sentence but no noun or name reading: a noun we do not know
             # (Hun = the female, Grim, Trofast); leave it as printed
@@ -601,7 +622,7 @@ class Engine:
                     elif entry.keep:
                         compound = (i > 0 and tokens[i - 1].text == "-") or (i + 1 < len(tokens) and tokens[i + 1].text == "-")
                         lowered = not compound and self.kept_noun_capital(token, entry, entries)
-                        token.out = low if lowered else token.text
+                        token.out = self.letters(token, low if lowered else token.text, entry)
                         token.reason = f"lexicon-keep:{entry.line}"
                     else:
                         token.out = self.case(token, entry.target)
@@ -639,11 +660,34 @@ class Engine:
             token.out = self.case(token, base + "s")
             token.reason = "genitive"
         else:
-            token.out = token.text
+            token.out = self.letters(token, token.text) if target == "unknown" else token.text
             token.reason = target.split(":")[0]
             if target.startswith("ambiguous"):
                 token.meta["candidates"] = target.split(":", 1)[1]
         return True
+
+    def letters(self, token: Token, out: str, entry=None) -> str:
+        """aa as å in a word kept whole (maaske: måske, paany: påny), as the 1938 spelling
+        did for every word. Not in names (Aasmund, Bjerregaard, Aarhus), and not where the
+        å form is another modern word (laag: låg is a lid, not low)."""
+        if "aa" not in out.lower() or not self.lang == "nob":
+            return out
+        if token.capitalised and (token.text in self.names or self.bank.proper_only(token.text)
+                                  or self.genitive_of_name(token)):
+            return out
+        if entry is not None and (NAME_NOTE.search(entry.note or "") or entry.origin == "homograph"):
+            # a homograph row keeps the form for its other reading (vaaged: våget or våket)
+            return out
+        new = out.replace("AA", "Å").replace("Aa", "Å").replace("aa", "å")
+        if self.bank.common(new.lower()):
+            return out
+        if token.capitalised:
+            # a capital may be a name (Baard, Myklegaard): only a form the book also writes
+            # in lower case, or modern text writes mostly in lower case, is a word
+            title = new[:1] + new[1:].lower()
+            if token.lower not in self.lowered and self.archaism.modern(new.lower()) <= self.archaism.modern(title):
+                return out
+        return new
 
     def genitive_of_name(self, token: Token) -> bool:
         """A capitalised genitive the bank does not know as a name but modern text writes
