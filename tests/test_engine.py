@@ -146,6 +146,15 @@ class LinesAndCompounds(unittest.TestCase):
         self.assertEqual(modern("det var vaa"), "det var vå")
 
 
+    def test_a_measure_does_not_end_the_sentence_before_a_ware(self):
+        self.assertEqual(modern("for 3 Pd. Smør"), "for 3 pd. smør")
+        self.assertEqual(modern("omtrent 500,000 Spd. Dette kan"), "omtrent 500,000 Spd. Dette kan")
+        self.assertEqual(modern("et Krus, ɔ: Hunkjøn) er"), "et krus, ɔ: Hunkjøn) er")
+
+    def test_the_highest_is_god(self):
+        self.assertEqual(modern("og den Høiestes Kraft skal"), "og den Høiestes kraft skal")
+
+
 class Nynorsk(unittest.TestCase):
     def test_garborg(self):
         self.assertEqual(

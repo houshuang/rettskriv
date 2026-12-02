@@ -70,7 +70,8 @@ FIRST_NAMES_IN_S = {"mogens", "hans", "klaus", "claus", "nils", "niels", "lars",
                     "vincents", "markus", "magnus", "thomas", "tomas", "andreas", "jonas", "elias", "mathias",
                     "matias", "tobias", "nikolaus", "paulus", "petrus", "julius", "ambrosius", "erasmus"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
-                "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens"}
+                "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
+                "høieste", "høiestes", "høyeste", "høyestes"}  # den Høiestes Kraft: God
 
 
 @dataclass
@@ -107,7 +108,7 @@ class Engine:
         self.names = set()
         capital = lower = 0
         for text in texts:
-            for token in tokenise(text):
+            for token in self.tokenise(text):
                 if token.word and not token.initial and self.bank.tags(token.lower) == {"subst"}:
                     if token.capitalised:
                         capital += 1
@@ -115,7 +116,7 @@ class Engine:
                         lower += 1
         self.nouncaps = capital > lower
         for text in texts:
-            tokens = [t for t in tokenise(text) if t.word]
+            tokens = [t for t in self.tokenise(text) if t.word]
             for i, token in enumerate(tokens):
                 if not token.capitalised:
                     continue
@@ -363,6 +364,18 @@ class Engine:
             forms.update(target.split(":", 1)[1].split("|"))
         unknown = all(not self.bank.tags(f) for f in forms)
         return unknown or any(self.bank.tags(f) & {"subst", "prop"} for f in forms)
+
+    def tokenise(self, text: str, verse: bool = False) -> list[Token]:
+        """Tokens, with a capitalised noun after a measure (16 Al. Uldtøi) read as
+        continuing the sentence; any other word there starts one (Spd. Dette kan)."""
+        tokens = tokenise(text, verse=verse)
+        for t in tokens:
+            if t.meta.get("after_unit"):
+                tags = self.bank.tags(t.lower)
+                # old spellings are unknown to the bank: in a measure list they are wares
+                if (not tags or "subst" in tags) and not tags & {"pron", "det", "adv", "konj", "sbu", "prep"}:
+                    t.initial = False
+        return tokens
 
     def case(self, token: Token, target: str) -> str:
         """Case for a modern form: initial capitals stay, noun capitals go."""
@@ -630,7 +643,7 @@ class Engine:
         decided: stored answers to doubts, offset -> (printed, engine output, choice, kind);
         one applies only while the word and the engine's output are still what it answered."""
         self._attribution = attribution
-        tokens = tokenise(text, verse=verse)
+        tokens = self.tokenise(text, verse=verse)
         words = [i for i, t in enumerate(tokens) if t.word]
         pending = [i for i in words if not self.decide(tokens, i, words, second_pass=False)]
         for i in pending:
