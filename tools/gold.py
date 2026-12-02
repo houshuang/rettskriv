@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from rettskriv import corpus  # noqa: E402
+from rettskriv.doubt import doubts  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 from rettskriv.text import tokenise  # noqa: E402
 
@@ -150,6 +151,10 @@ def run(units: list[dict]) -> tuple[Counter, dict[str, list]]:
             attribution = same and corpus.attribution(item, path)
             result = engines[unit["lang"]].modernise(unit["original"], verse=verse, attribution=attribution)
             now = {t.start: t for t in result.tokens if t.word}
+            flagged = {d["at"]: d for d in doubts(engines[unit["lang"]], result.tokens)}
+            for d in flagged.values():
+                counts[f"doubt:{d['kind']}"] += 1
+            counts["words"] += len(now)
             judged = set()
             where = f"{book} {unit['piece']} {unit['path']}"
             for w in unit["words"]:
@@ -164,6 +169,8 @@ def run(units: list[dict]) -> tuple[Counter, dict[str, list]]:
                     counts[f"{kind}:{w['verdict']}"] += 1
                 counts[kind] += 1
                 listing[kind].append((where, w["from"], w["to"], out, w.get("better", ""), t.reason if t else ""))
+                if kind in ("bad left", "bad altered", "ok kept"):
+                    counts[f"{flag(flagged.get(w['at']), w.get('better', ''), kind)}:{kind}"] += 1
             for m in unit["misses"]:
                 # a miss row names a form, not a place: fixed when any of its places now has the better form
                 outs = [now[a] for a in m["at"] if a in now]
@@ -171,12 +178,30 @@ def run(units: list[dict]) -> tuple[Counter, dict[str, list]]:
                 t = hit or (outs[0] if outs else None)
                 kind = "miss fixed" if hit else "miss open"
                 counts[kind] += 1
+                if not hit:
+                    d = next((flagged[a] for a in m["at"] if a in flagged), None)
+                    counts[f"{flag(d, m['better'], kind)}:{kind}"] += 1
                 listing[kind].append((where, m["from"], "", t.out if t else "", m["better"], t.reason if t else ""))
             for start, t in now.items():
                 if start not in judged and t.out != t.text:
                     counts["new"] += 1
                     listing["new"].append((where, t.text, "", t.out, "", t.reason))
     return counts, listing
+
+
+def flag(d: dict | None, better: str, kind: str) -> str:
+    """How a doubt covers a judged word: not flagged, flagged without the better form
+    among the choices, or flagged with it (an open doubt counts as covering a miss)."""
+    if d is None:
+        return "unflagged"
+    if kind == "ok kept":
+        return f"flagged {d['kind']}"
+    wanted = better.lower().split("/")[0].strip()
+    if d["kind"] == "capital":
+        return "answerable capital" if better.split("/")[0].strip() in d["choices"] else "flagged capital"
+    if d["kind"] == "open" or wanted in (c.lower() for c in d["choices"]):
+        return f"answerable {d['kind']}"
+    return f"flagged {d['kind']}"
 
 
 def main() -> None:
@@ -193,7 +218,7 @@ def main() -> None:
              "miss fixed", "miss open", "new"]
     baseline = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
     worse = False
-    for kind in order + sorted(k for k in counts if ":" in k):
+    for kind in order + ["words"] + sorted(k for k in counts if ":" in k):
         was = baseline.get(kind)
         delta = "" if was is None else f" ({counts[kind] - was:+d})"
         print(f"{kind:22} {counts[kind]:7}{delta}")

@@ -46,6 +46,7 @@ class NeverChangeMeaning(unittest.TestCase):
         self.assertEqual(modern("med Hovedet"), "med hodet")
         self.assertEqual(modern("i godt Veiret"), "i godt været")
         self.assertEqual(modern("de boede der"), "de bodde der")
+        self.assertEqual(modern("han skal naae Toppen"), "han skal nå toppen")
 
     def test_svarede_is_the_verb_not_the_answer(self):
         self.assertEqual(modern("Han svarede ikke."), "Han svarte ikke.")
