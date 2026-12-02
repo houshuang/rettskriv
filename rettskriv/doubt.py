@@ -131,7 +131,9 @@ def doubts(engine, tokens: list[Token]) -> list[dict]:
         reason = t.reason.split(":")[0]
         out = t.out if t.out is not None else t.text
         entry = None
-        if reason not in ("name", "short", "literal"):
+        noun = "subst" in engine.bank.tags(out) and (
+            (engine.nouncaps and t.capitalised and not t.initial) or t.lower.endswith("er"))  # moder: mor, not morer
+        if reason not in ("name", "short", "literal") and not noun:
             choices = inflections(t.text, out, engine.lang, engine.bank) if out.lower() != t.lower or reason in ("lexicon", "grammar", "rule") else []
             if choices:
                 entry = ("inflection", choices)
