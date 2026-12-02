@@ -110,7 +110,10 @@ class KeptSpellings(unittest.TestCase):
 
     def test_kept_old_or_ambiguous_spelling_keeps_its_capital(self):
         self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
-        self.assertIn("Sprogets", modern("det norske Sprogets Lyde"))  # sproget → språket
+
+    def test_a_genitive_follows_its_noun(self):
+        self.assertIn("språkets", modern("det norske Sprogets Lyde"))
+        self.assertEqual(modern("om Sygdommens Beskaffenhed"), "om sykdommens beskaffenhet")
         self.assertEqual(modern("den Anden kom"), "den Anden kom")     # annen or the duck
         self.assertEqual(modern("om Dag og Nat"), "om dag og natt")    # Dag only as a first name stays
 

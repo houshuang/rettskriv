@@ -592,7 +592,12 @@ class Engine:
                 return False
             for entry in entries:
                 if self.matches(entry, tokens, i, words):
-                    if entry.keep:
+                    if (entry.keep and not entry.when and not self.bank.common(low) and "homograph" not in entry.line
+                            and (base := self.genitive_base(low)) and base + "s" != low):
+                        # audit rows kept many genitives whole; the noun decides (Sygdommens: sykdommens)
+                        token.out = self.case(token, base + "s")
+                        token.reason = f"genitive:{entry.line}"
+                    elif entry.keep:
                         compound = (i > 0 and tokens[i - 1].text == "-") or (i + 1 < len(tokens) and tokens[i + 1].text == "-")
                         lowered = not compound and self.kept_noun_capital(token, entry, entries)
                         token.out = low if lowered else token.text
@@ -629,12 +634,39 @@ class Engine:
                 return True
             token.out = self.case(token, target[0])
             token.reason = "rule:" + "+".join(target[1])
+        elif target == "unknown" and (base := self.genitive_base(low)):
+            token.out = self.case(token, base + "s")
+            token.reason = "genitive"
         else:
             token.out = token.text
             token.reason = target.split(":")[0]
             if target.startswith("ambiguous"):
                 token.meta["candidates"] = target.split(":", 1)[1]
         return True
+
+    def genitive_base(self, low: str) -> str | None:
+        """The modern form of a genitive's noun, decided as surely as the noun alone would
+        be (Sygdommens: sykdommen, Mænds: menn); None for anything else ending in -s."""
+        if not low.endswith("s") or len(low) < 4 or low.endswith("ss"):
+            return None
+        base = low[:-1]
+        rows = self.lexicon.get(base, [])
+        if rows:
+            if len(rows) != 1 or rows[0].when:
+                return None
+            modern = base if rows[0].keep else rows[0].target
+        elif self.bank.common(base) and not self.archaism.archaic(base):
+            modern = base
+        else:
+            target = self.rule_target(base)
+            if not isinstance(target, tuple) or ("+".join(sorted(set(target[1]) - self.obligatory)) or "obligatory") not in self.trusted:
+                return None
+            modern = target[0]
+        tags = self.bank.tags(modern)
+        # holdtes, sloges: passive past, not genitives (slo is also a noun)
+        if " " in modern or "subst" not in tags or any(t.startswith(("verb", "adj", "adv")) for t in tags):
+            return None
+        return modern
 
     def modernise(self, text: str, verse: bool = False, attribution: bool = False,
                   decided: dict | None = None, run_in: bool = False) -> Result:
