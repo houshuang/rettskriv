@@ -1,0 +1,81 @@
+"""Block labels: the language and kind of each text in a book, made once by a decision
+model (tools/label.py) and stored beside the decisions in labels/<book>.jsonl, keyed by
+piece, path and a hash of the text so a changed text loses its label.
+
+The build uses them to leave text alone that is not Norwegian (Sami, Finnish, Latin…),
+spelling drills and cited language examples, and to read verse run into a paragraph.
+A label applies only above its threshold; otherwise the book's own language and running
+prose are assumed, as before labels existed.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .decisions import text_hash
+
+ROOT = Path(__file__).resolve().parent.parent
+LABELS = ROOT / "labels"
+
+LANGUAGES = {
+    "norwegian": "Dano-Norwegian, riksmål or bokmål (Norwegian in the Danish-based written language, any period)",
+    "nynorsk": "landsmål or nynorsk (eg, ikkje, kva, ein)",
+    "sami": "a Sami language",
+    "finnish": "Finnish or Kven",
+    "swedish": "Swedish",
+    "german": "German",
+    "english": "English",
+    "latin": "Latin",
+    "other": "another language, or no language (numbers, symbols, unreadable OCR)",
+}
+KINDS = {
+    "prose": "running text: narrative, explanation, dialogue, a letter, a prayer in prose",
+    "verse": "a poem, song or hymn, possibly with its lines run together into one paragraph",
+    "drill": "a reading or spelling drill: letters, syllables split by hyphens or spaces, practice words or sentences in a list",
+    "examples": "language examples: words or forms quoted to discuss the language itself (grammar, spelling rules, inflection tables)",
+    "table": "numbers and measures in a list or sum, a timetable, an index or table of contents",
+    "heading": "only a title or heading",
+}
+NORWEGIAN = {"norwegian": "nob", "nynorsk": "nno"}
+LANG_P, KIND_P = 0.8, 0.8
+
+
+def path_for(book: str, root: Path | None = None) -> Path:
+    return (root or LABELS) / f"{book}.jsonl"
+
+
+def load(book: str, root: Path | None = None) -> dict[tuple[str, str, str], dict]:
+    file = path_for(book, root)
+    if not file.exists():
+        return {}
+    return {(r["piece"], r["path"], r["hash"]): r for r in map(json.loads, open(file, encoding="utf-8"))}
+
+
+def for_unit(found: dict, piece: str, path: str, text: str) -> dict | None:
+    return found.get((piece, path, text_hash(text)))
+
+
+def kind(label: dict | None) -> str:
+    if not label or label["kind_p"] < KIND_P:
+        return "prose"
+    return label["kind"]
+
+
+KNOWN_BOOKS = {"dansk-norsk", "landsmaal"}
+AS_PRINTED = {"drill", "examples"}
+
+
+def plan(book_language: str | None, piece_lang: str, label: dict | None) -> tuple[str | None, bool]:
+    """How to treat one text: (engine language or None to leave it as printed, run_in).
+
+    A confident label decides. Without one, a book catalogued as Dano-Norwegian or
+    landsmål uses the piece's detected language, as before labels; a Sami, Finnish or
+    bilingual book leaves the text as printed. Drills and language examples stay as
+    printed; verse labelled in a paragraph is read as run-in lines."""
+    if label and label["kind_p"] >= KIND_P and label["kind"] in AS_PRINTED:
+        return None, False
+    if label and label["lang_p"] >= LANG_P:
+        lang = NORWEGIAN.get(label["lang"])
+    else:
+        lang = piece_lang if (book_language or "dansk-norsk") in KNOWN_BOOKS else None
+    return lang, kind(label) == "verse"

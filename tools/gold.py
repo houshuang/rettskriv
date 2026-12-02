@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT))
 
 from rettskriv import corpus  # noqa: E402
 from rettskriv import decisions  # noqa: E402
+from rettskriv import labels  # noqa: E402
 from rettskriv.doubt import doubts  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 from rettskriv.text import tokenise  # noqa: E402
@@ -129,7 +130,7 @@ def load() -> list[dict]:
         return [json.loads(line) for line in handle]
 
 
-def run(units: list[dict], decided: bool = False) -> tuple[Counter, dict[str, list]]:
+def run(units: list[dict], decided: bool = False, labelled: bool = False) -> tuple[Counter, dict[str, list]]:
     """Modernise every gold paragraph with its book learned, as tools/build.py does."""
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
     by_book = defaultdict(list)
@@ -144,6 +145,7 @@ def run(units: list[dict], decided: bool = False) -> tuple[Counter, dict[str, li
             engine.year = data.get("printed_year")
         items = {item.get("id"): item for item in data["items"]}
         answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
+        found = labels.load(book) if labelled else {}
         for unit in book_units:
             item = items.get(unit["piece"])
             path = tuple(int(p) if p.isdigit() else p for p in unit["path"].split("/"))
@@ -152,9 +154,21 @@ def run(units: list[dict], decided: bool = False) -> tuple[Counter, dict[str, li
             same = bool(item) and any(p == path and text == unit["original"] for p, text, _ in corpus.units(item))
             attribution = same and corpus.attribution(item, path)
             stored = decisions.for_unit(answers[unit["lang"]], unit["piece"], unit["path"], unit["original"])
-            result = engines[unit["lang"]].modernise(unit["original"], verse=verse, attribution=attribution, decided=stored)
+            lang, run_in = unit["lang"], False
+            if labelled:
+                lang, run_in = labels.plan(data["book"].get("language"), unit["lang"],
+                                           labels.for_unit(found, unit["piece"], unit["path"], unit["original"]))
+            if lang not in engines:
+                counts["units left"] += 1
+                lang = unit["lang"]
+                result = engines[lang].modernise(unit["original"], verse=verse)
+                for t in result.tokens:
+                    t.out, t.reason = t.text, "left"
+            else:
+                result = engines[lang].modernise(unit["original"], verse=verse, attribution=attribution,
+                                                 decided=stored, run_in=run_in and not verse)
             now = {t.start: t for t in result.tokens if t.word}
-            flagged = {d["at"]: d for d in doubts(engines[unit["lang"]], result.tokens)}
+            flagged = {d["at"]: d for d in doubts(engines[lang], result.tokens)}
             for d in flagged.values():
                 counts[f"doubt:{d['kind']}"] += 1
             counts["words"] += len(now)
@@ -212,12 +226,13 @@ def main() -> None:
     parser.add_argument("--build", type=Path, nargs="?", const=EVAL, help="freeze reviewed samples from this folder")
     parser.add_argument("--update-baseline", action="store_true")
     parser.add_argument("--decisions", action="store_true", help="apply the stored answers in decisions/ (compare, do not baseline)")
+    parser.add_argument("--labels", action="store_true", help="apply the block labels in labels/ (compare, do not baseline)")
     parser.add_argument("--list", metavar="KIND", help="print the words of one kind (e.g. 'ok lost', new)")
     args = parser.parse_args()
     if args.build:
         build(args.build)
         return
-    counts, listing = run(load(), decided=args.decisions)
+    counts, listing = run(load(), decided=args.decisions, labelled=args.labels)
     if args.decisions:
         print("stored decisions applied")
     order = ["ok kept", "ok lost", "ok altered", "bad left", "bad fixed", "bad printed", "bad altered",
@@ -233,7 +248,7 @@ def main() -> None:
     if args.list:
         for row in listing[args.list]:
             print("\t".join(row))
-    if args.update_baseline and not args.decisions:
+    if args.update_baseline and not (args.decisions or args.labels):
         BASELINE.write_text(json.dumps({k: counts[k] for k in sorted(counts)}, indent=1) + "\n")
         print("baseline updated")
     elif worse:

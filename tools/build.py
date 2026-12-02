@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rettskriv import corpus, decisions  # noqa: E402
+from rettskriv import corpus, decisions, labels  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 
 OUT = ROOT / "out" / "modern"
@@ -33,7 +33,7 @@ def version() -> dict:
     return {"commit": commit, "lexicon": digest.hexdigest()[:12]}
 
 
-def build(book: str, engines: dict[str, Engine], decided: bool = True) -> dict:
+def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled: bool = True) -> dict:
     data = corpus.load(book)
     default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
     texts = corpus.texts(data)
@@ -41,20 +41,26 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True) -> dict:
         engine.learn_book(texts)
         engine.year = data.get("printed_year")
     answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
+    found = labels.load(book) if labelled else {}
+    book_language = data["book"].get("language")
     items, stats = {}, Counter()
     for item in data["items"]:
         if item.get("kind") != "piece":
             continue
-        lang = corpus.detect(" ".join(text for _, text, _ in corpus.units(item)), default)
-        stats[f"pieces:{lang}"] += 1
-        if lang not in engines:
-            continue
-        engine = engines[lang]
-        fields = {}
+        piece_lang = corpus.detect(" ".join(text for _, text, _ in corpus.units(item)), default)
+        stats[f"pieces:{piece_lang}"] += 1
+        fields, used = {}, Counter()
         for path, text, verse in corpus.units(item):
             key = "/".join(str(p) for p in path)
+            lang, run_in = labels.plan(book_language, piece_lang, labels.for_unit(found, item["id"], key, text))
+            if lang not in engines:
+                stats["units left"] += 1
+                continue
+            used[lang] += 1
+            engine = engines[lang]
             stored = decisions.for_unit(answers[lang], item["id"], key, text)
-            result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path), decided=stored)
+            result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
+                                      decided=stored, run_in=run_in and not verse)
             for t in result.tokens:
                 if t.word:
                     stats["words"] += 1
@@ -72,7 +78,7 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True) -> dict:
             else:
                 fields[key] = result.text
         if fields:
-            items[item["id"]] = {"lang": lang, "fields": fields}
+            items[item["id"]] = {"lang": used.most_common(1)[0][0], "fields": fields}
     return {"book": book, "version": version(), "items": items, "stats": dict(stats)}
 
 
@@ -85,11 +91,12 @@ def main() -> None:
     parser.add_argument("books", nargs="*")
     parser.add_argument("--out", type=Path, default=OUT, help="layer folder (default out/modern)")
     parser.add_argument("--no-decisions", action="store_true", help="ignore the stored answers in decisions/")
+    parser.add_argument("--no-labels", action="store_true", help="ignore the block labels in labels/")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
     for book in args.books or corpus.books():
-        layer = build(book, engines, decided=not args.no_decisions)
+        layer = build(book, engines, decided=not args.no_decisions, labelled=not args.no_labels)
         with open(args.out / f"{book}.json", "w", encoding="utf-8") as handle:
             json.dump(layer, handle, ensure_ascii=False, indent=1)
         s = layer["stats"]

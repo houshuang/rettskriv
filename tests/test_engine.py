@@ -155,6 +155,25 @@ class LinesAndCompounds(unittest.TestCase):
         self.assertEqual(modern("og den Høiestes Kraft skal"), "og den Høiestes kraft skal")
 
 
+    def test_run_in_verse_keeps_line_capitals(self):
+        NOB.nouncaps = True
+        out = NOB.modernise("Og Satan Hjertet klemmer, Veed Loven ingen Trøst", run_in=True).text
+        self.assertTrue(out.endswith("Vet loven ingen trøst"), out)
+
+
+class Labels(unittest.TestCase):
+    def test_plan(self):
+        from rettskriv.labels import plan
+        sure = lambda lang, kind: {"lang": lang, "lang_p": 0.95, "kind": kind, "kind_p": 0.95}
+        self.assertEqual(plan("dansk-norsk", "nob", None), ("nob", False))
+        self.assertEqual(plan("norsk-samisk", "nob", None), (None, False))
+        self.assertEqual(plan("norsk-samisk", "nob", sure("norwegian", "prose")), ("nob", False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("sami", "prose")), (None, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "drill")), (None, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "verse")), ("nob", True))
+        self.assertEqual(plan("landsmaal", "nno", sure("nynorsk", "prose")), ("nno", False))
+
+
 class Nynorsk(unittest.TestCase):
     def test_garborg(self):
         self.assertEqual(

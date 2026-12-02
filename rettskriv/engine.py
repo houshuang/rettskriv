@@ -28,7 +28,7 @@ from . import lexicon as lexmod
 from .archaism import Archaism
 from .bank import Bank
 from .rules import NEEDS, OBLIGATORY, candidates
-from .text import Token, apply_case, join, offset_map, tokenise
+from .text import OPENERS, Token, apply_case, join, offset_map, tokenise
 
 TITLES = {
     "hr", "herr", "fru", "frue", "frøken", "frk", "jomfru", "madame", "monsieur", "kong", "dronning",
@@ -637,13 +637,24 @@ class Engine:
         return True
 
     def modernise(self, text: str, verse: bool = False, attribution: bool = False,
-                  decided: dict | None = None) -> Result:
+                  decided: dict | None = None, run_in: bool = False) -> Result:
         """attribution: a source line («Af Børnevennen», «(Af Maanedskriftet „Minerva“)»),
         whose capitals mid-line are names and titles: those stay as printed.
         decided: stored answers to doubts, offset -> (printed, engine output, choice, kind);
-        one applies only while the word and the engine's output are still what it answered."""
+        one applies only while the word and the engine's output are still what it answered.
+        run_in: verse printed as one paragraph, where a capital after a comma, colon or
+        semicolon starts a line («Og Satan Hjertet klemmer, Veed Loven ingen Trøst»)."""
         self._attribution = attribution
         tokens = self.tokenise(text, verse=verse)
+        if run_in:
+            previous = ""
+            for t in tokens:
+                if t.word:
+                    if t.capitalised and previous.rstrip(OPENERS).rstrip().endswith((",", ";", ":")):
+                        t.initial = True
+                    previous = ""
+                else:
+                    previous += t.text
         words = [i for i, t in enumerate(tokens) if t.word]
         pending = [i for i in words if not self.decide(tokens, i, words, second_pass=False)]
         for i in pending:
