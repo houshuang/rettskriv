@@ -100,3 +100,15 @@ were looked up first (`prepare()`). One Opus reviewer, same brief.
 
 On unseen text, then: about as safe, noticeably less complete. A survey and one audit
 round over the new text's forms closes most of the gap.
+
+## Regression check against every past review
+
+`tests/gold/acceptance.jsonl` holds every paragraph of the acceptance samples with each
+reviewed change and its verdict (2,805 paragraphs, 115,144 judged words, 1,411 of them
+bad, 837 misses). `python3 tools/gold.py` reruns the engine on them (about 20 seconds;
+needs the corpus for book context) and reports how many approved changes are kept, lost
+or altered, how many bad ones are left, fixed or now left as printed, and how many changed
+words nobody has judged. It exits 1 when a guarded count is worse than
+`tests/gold/baseline.json`; `--update-baseline` records an accepted state and `--list KIND`
+prints the words behind a count. New reviewed samples go in with `--build` (default source
+`out/eval`).
