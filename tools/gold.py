@@ -139,13 +139,14 @@ def run(units: list[dict], decided: bool = False, labelled: bool = False) -> tup
     counts, listing = Counter(), defaultdict(list)
     for book, book_units in sorted(by_book.items()):
         data = corpus.load(book)
-        texts = corpus.texts(data)
+        found = labels.load(book) if labelled else {}
+        default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
+        texts = labels.norwegian_texts(data, labels.book_plan(data, found, default)) if labelled else corpus.texts(data)
         for engine in engines.values():
             engine.learn_book(texts)
             engine.year = data.get("printed_year")
         items = {item.get("id"): item for item in data["items"]}
         answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
-        found = labels.load(book) if labelled else {}
         for unit in book_units:
             item = items.get(unit["piece"])
             path = tuple(int(p) if p.isdigit() else p for p in unit["path"].split("/"))

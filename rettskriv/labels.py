@@ -79,3 +79,27 @@ def plan(book_language: str | None, piece_lang: str, label: dict | None) -> tupl
     else:
         lang = piece_lang if (book_language or "dansk-norsk") in KNOWN_BOOKS else None
     return lang, kind(label) == "verse"
+
+
+def book_plan(data: dict, found: dict, default: str) -> dict[tuple[str, str], tuple[str | None, bool]]:
+    """plan() for every text of a book's pieces, keyed by (piece id, path)."""
+    from . import corpus
+    book_language = data["book"].get("language")
+    plans = {}
+    for item in data["items"]:
+        if item.get("kind") != "piece":
+            continue
+        piece_lang = corpus.detect(" ".join(text for _, text, _ in corpus.units(item)), default)
+        for path, text, _ in corpus.units(item):
+            key = "/".join(str(p) for p in path)
+            plans[(item["id"], key)] = plan(book_language, piece_lang, for_unit(found, item["id"], key, text))
+    return plans
+
+
+def norwegian_texts(data: dict, plans: dict) -> list[str]:
+    """The texts a book's engines learn from: those that will be modernised, so Sami or
+    Finnish text does not decide whether the book capitalises nouns."""
+    from . import corpus
+    return [text for item in data["items"] if item.get("kind") == "piece"
+            for path, text, _ in corpus.units(item)
+            if plans.get((item["id"], "/".join(str(p) for p in path)), (None,))[0] is not None]

@@ -36,23 +36,21 @@ def version() -> dict:
 def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled: bool = True) -> dict:
     data = corpus.load(book)
     default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
-    texts = corpus.texts(data)
+    found = labels.load(book) if labelled else {}
+    plans = labels.book_plan(data, found, default)
+    texts = labels.norwegian_texts(data, plans)
     for engine in engines.values():
         engine.learn_book(texts)
         engine.year = data.get("printed_year")
     answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
-    found = labels.load(book) if labelled else {}
-    book_language = data["book"].get("language")
     items, stats = {}, Counter()
     for item in data["items"]:
         if item.get("kind") != "piece":
             continue
-        piece_lang = corpus.detect(" ".join(text for _, text, _ in corpus.units(item)), default)
-        stats[f"pieces:{piece_lang}"] += 1
         fields, used = {}, Counter()
         for path, text, verse in corpus.units(item):
             key = "/".join(str(p) for p in path)
-            lang, run_in = labels.plan(book_language, piece_lang, labels.for_unit(found, item["id"], key, text))
+            lang, run_in = plans[(item["id"], key)]
             if lang not in engines:
                 stats["units left"] += 1
                 continue

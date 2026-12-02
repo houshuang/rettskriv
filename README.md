@@ -120,6 +120,15 @@ homograph screen, then fixing every error the acceptance reviewers found.
 tools for applying it to a new corpus; [docs/briefs/](docs/briefs/) has the model
 instructions.
 
+Two optional stored layers sit on top, both made once by a decision model and keyed by
+a hash of the text, so a changed text loses them. **Labels** (`labels/<book>.jsonl`,
+`tools/label.py`) give each text its language and kind: text that is not Norwegian,
+reading drills and quoted language examples stay as printed, and verse run into a
+paragraph keeps its line capitals. **Decisions** (`decisions/<lang>/<book>.jsonl`,
+`tools/resolve.py`) answer the doubts the engine flags for one occurrence (which verb
+form an old ending stands for, which of two readings a form has). Without them the
+engine runs deterministically; `tools/build.py --no-labels --no-decisions` does that.
+
 ## Related work
 
 As far as we could find (October 2026), there is no other open tool that modernises
