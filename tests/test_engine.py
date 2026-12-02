@@ -120,6 +120,7 @@ class LinesAndCompounds(unittest.TestCase):
         self.assertEqual(modern("Den Hellig-Aand bringer"), "Den Hellig-Ånd bringer")
         self.assertEqual(modern("den Hellig Aand"), "den Hellig Ånd")
         self.assertEqual(modern("han saae Dyre Vaa"), "han så Dyre Vaa")
+        self.assertEqual(modern("det var vaa"), "det var vå")
 
 
 class Nynorsk(unittest.TestCase):
