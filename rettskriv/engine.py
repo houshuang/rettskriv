@@ -592,7 +592,8 @@ class Engine:
                 return False
             for entry in entries:
                 if self.matches(entry, tokens, i, words):
-                    if (entry.keep and not entry.when and not self.bank.common(low) and "homograph" not in entry.line
+                    if (entry.keep and not entry.when and not self.bank.common(low) and entry.origin.startswith("audit")
+                            and not self.genitive_of_name(token)
                             and (base := self.genitive_base(low)) and base + "s" != low):
                         # audit rows kept many genitives whole; the noun decides (Sygdommens: sykdommens)
                         token.out = self.case(token, base + "s")
@@ -634,7 +635,7 @@ class Engine:
                 return True
             token.out = self.case(token, target[0])
             token.reason = "rule:" + "+".join(target[1])
-        elif target == "unknown" and (base := self.genitive_base(low)):
+        elif target == "unknown" and not self.genitive_of_name(token) and (base := self.genitive_base(low)):
             token.out = self.case(token, base + "s")
             token.reason = "genitive"
         else:
@@ -643,6 +644,22 @@ class Engine:
             if target.startswith("ambiguous"):
                 token.meta["candidates"] = target.split(":", 1)[1]
         return True
+
+    def genitive_of_name(self, token: Token) -> bool:
+        """A capitalised genitive the bank does not know as a name but modern text writes
+        mostly capitalised, whole or without its s (Baals, Idas, Bragernes)."""
+        if not token.capitalised:
+            return False
+        if token.text in self.names or token.text[:-1] in self.names:
+            return True
+        for form in (token.text, token.text[:-1]):
+            low = form.lower()
+            if low in self.lexicon or isinstance(self.rule_target(low), tuple):
+                continue  # an old spelling (Riget, Moderen) is rare in modern text in either case
+            upper, lower = self.archaism.modern(form), self.archaism.modern(low)
+            if upper > 0 and upper >= 5 * lower:
+                return True
+        return False
 
     def genitive_base(self, low: str) -> str | None:
         """The modern form of a genitive's noun, decided as surely as the noun alone would
@@ -663,8 +680,10 @@ class Engine:
                 return None
             modern = target[0]
         tags = self.bank.tags(modern)
-        # holdtes, sloges: passive past, not genitives (slo is also a noun)
-        if " " in modern or "subst" not in tags or any(t.startswith(("verb", "adj", "adv")) for t in tags):
+        # holdtes, sloges: passive past, not genitives (slo is also a noun); a definite
+        # noun is a genitive whatever else its modern form can be (Rigets: riket is also a verb)
+        definite = base.endswith(("en", "et", "ne"))
+        if " " in modern or "subst" not in tags or (not definite and any(t.startswith(("verb", "adj", "adv")) for t in tags)):
             return None
         return modern
 
