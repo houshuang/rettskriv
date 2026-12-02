@@ -111,6 +111,10 @@ class SourceLines(unittest.TestCase):
 
 
 class LinesAndCompounds(unittest.TestCase):
+    def test_capital_on_a_particle_marks_a_line_start(self):
+        # verse run into prose: «Livets Ord / Af høie Himmerige»
+        self.assertEqual(modern("Livets Ord Af høie Himmerige"), "Livets ord Av høye himmerike")
+
     def test_hyphen_part_follows_the_first(self):
         self.assertEqual(modern("over Hardanger-Fjeld"), "over Hardanger-Fjeld")
         self.assertEqual(modern("Den Hellig-Aand bringer"), "Den Hellig-Ånd bringer")

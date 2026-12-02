@@ -50,6 +50,7 @@ PRONOUN_OBJECTS = {"sig", "ham", "hende", "dem", "os", "mig", "dig", "eder", "je
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME_SHARE = 0.5
+PARTICLES = {"prep", "adv", "konj", "sbu", "interj"}
 PATRONYMIC = ("søn", "sen", "son", "datter", "dotter", "døtter")
 ROMAN = re.compile(r"[IVXLCDM]+")
 BREAK = re.compile(r"[,.;:!?()«»\"“”—–\-\d]")
@@ -373,6 +374,12 @@ class Engine:
         if not self.nouncaps and token.lower not in CAPITAL_FUNCTION_WORDS:
             return capital
         if token.text in self.names or token.lower in KEEP_CAPITAL or low in KEEP_CAPITAL:
+            return capital
+        readings = self.bank.tags(low) - {"fork", "symb"}
+        if readings and readings <= PARTICLES:
+            # only nouns had capitals: on a preposition, adverb or conjunction a capital marks
+            # the start of a verse line run into prose (Landstad's hymns: «raaber: O Naadesol!
+            # Jeg for din Stol Og høie Himmelthrone») or a missed sentence start, so it stays
             return capital
         tags = self.bank.tags(low)
         if not tags and low.endswith("s") and len(low) > 3:
