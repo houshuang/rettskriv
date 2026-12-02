@@ -132,6 +132,85 @@ def match(d: dict, better: str) -> str | None:
     return next((c for c in d["choices"] if c.lower() == want.lower()), None)
 
 
+def corpus_calls(books: list[str], kinds: set[str], only: set | None) -> list[tuple]:
+    """(key, state, questions, row) for every doubt of the given kinds in the books;
+    only: restrict to these (book, piece, path) fields."""
+    from rettskriv.decisions import text_hash
+    engines = {"nob": Engine("nob")}
+    calls = []
+    for book in books:
+        data = corpus.load(book)
+        default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
+        engine = engines["nob"]
+        engine.learn_book(corpus.texts(data))
+        engine.year = data.get("printed_year")
+        for item in data["items"]:
+            if item.get("kind") != "piece":
+                continue
+            if corpus.detect(" ".join(t for _, t, _ in corpus.units(item)), default) != "nob":
+                continue
+            for path, text, verse in corpus.units(item):
+                key_path = "/".join(map(str, path))
+                if only is not None and (book, item["id"], key_path) not in only:
+                    continue
+                result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path))
+                for d in doubts(engine, result.tokens):
+                    if d["kind"] not in kinds:
+                        continue
+                    state, qs = question(d, result.tokens, data.get("printed_year"))
+                    row = {"book": book, "piece": item["id"], "path": key_path, "hash": text_hash(text),
+                           "at": d["at"], "from": d["from"], "to": d["to"], "kind": d["kind"]}
+                    calls.append((f"{book}|{item['id']}|{key_path}|{d['at']}", state, qs, row))
+    return calls
+
+
+def resolve_corpus(args) -> None:
+    from limbic.cerebellum.decide import DecisionError, decide
+    from rettskriv.decisions import DECISIONS, path_for
+    only = None
+    if args.gold_only:
+        only = {(u["book"], u["piece"], u["path"]) for u in map(json.loads, open(GOLD, encoding="utf-8"))}
+    books = args.books or sorted({b for b, _, _ in only} if only else corpus.books())
+    calls = corpus_calls(books, set(args.kinds.split(",")), only)
+    est = sum(len(s) + 200 for _, s, _, _ in calls) / 3.0 * 0.10 / 1e6
+    print(f"{len(calls)} questions in {len(books)} books, about ${est:.2f}")
+    if not args.execute:
+        return
+    if est > args.max_usd:
+        sys.exit(f"estimate ${est:.2f} is over --max-usd {args.max_usd}")
+
+    def one(call):
+        key, state, qs, row = call
+        try:
+            return row, decide(state, qs, project="rettskriv", purpose="resolve", item_key=key), None
+        except DecisionError as e:
+            return row, None, str(e)
+
+    by_book, spent, failed = defaultdict(list), 0.0, 0
+    with ThreadPoolExecutor(8) as pool:
+        for row, dec, err in pool.map(one, calls):
+            if err:
+                failed += 1
+                continue
+            spent += dec.cost_usd
+            a = dec.answers["form"]
+            by_book[row["book"]].append({**{k: v for k, v in row.items() if k != "book"},
+                                         "choice": a.choice, "p": round(a.probabilities[a.choice], 3)})
+    root = args.decisions or DECISIONS
+    for book, rows in by_book.items():
+        file = path_for("nob", book, root)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        old = {}
+        if file.exists():
+            old = {(r["piece"], r["path"], r["hash"], r["at"]): r for r in map(json.loads, open(file, encoding="utf-8"))}
+        for r in rows:
+            old[(r["piece"], r["path"], r["hash"], r["at"])] = r
+        with open(file, "w", encoding="utf-8") as handle:
+            for k in sorted(old):
+                handle.write(json.dumps(old[k], ensure_ascii=False) + "\n")
+    print(f"answered {sum(map(len, by_book.values()))}, failed {failed}, spent ${spent:.3f}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--pilot", action="store_true")
@@ -139,9 +218,15 @@ def main() -> None:
     parser.add_argument("--seed", default="resolve-pilot-1")
     parser.add_argument("--max-usd", type=float, default=1.0)
     parser.add_argument("--execute", action="store_true", help="without it, price only")
-    parser.add_argument("--kinds", default="inflection,reading,capital")
+    parser.add_argument("--kinds", default="inflection,reading")
     parser.add_argument("--out", type=Path, default=ROOT / "out" / "eval" / "resolve-pilot.jsonl")
+    parser.add_argument("--books", nargs="*", help="resolve these books (default: all in the corpus)")
+    parser.add_argument("--gold-only", action="store_true", help="only the fields in the gold set")
+    parser.add_argument("--decisions", type=Path, help="decisions folder (default decisions/)")
     args = parser.parse_args()
+    if not args.pilot:
+        resolve_corpus(args)
+        return
     from limbic.cerebellum.decide import DecisionError, decide
     items = [i for i in pilot_items(args.sample, args.seed) if i["doubt"]["kind"] in args.kinds.split(",")]
     calls = [(f"{i['book']}|{i['piece']}|{i['path']}|{i['doubt']['at']}", *question(i["doubt"], i["tokens"], i["year"]), i)

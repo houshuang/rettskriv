@@ -623,9 +623,12 @@ class Engine:
                 token.meta["candidates"] = target.split(":", 1)[1]
         return True
 
-    def modernise(self, text: str, verse: bool = False, attribution: bool = False) -> Result:
+    def modernise(self, text: str, verse: bool = False, attribution: bool = False,
+                  decided: dict | None = None) -> Result:
         """attribution: a source line («Af Børnevennen», «(Af Maanedskriftet „Minerva“)»),
-        whose capitals mid-line are names and titles: those stay as printed."""
+        whose capitals mid-line are names and titles: those stay as printed.
+        decided: stored answers to doubts, offset -> (printed, engine output, choice, kind);
+        one applies only while the word and the engine's output are still what it answered."""
         self._attribution = attribution
         tokens = tokenise(text, verse=verse)
         words = [i for i, t in enumerate(tokens) if t.word]
@@ -633,6 +636,10 @@ class Engine:
         for i in pending:
             self.decide(tokens, i, words, second_pass=True)
         self.hyphen_parts(tokens)
+        for t in tokens:
+            answer = decided.get(t.start) if decided and t.word else None
+            if answer and answer[0] == t.text and answer[1] == t.out:
+                t.out, t.reason = answer[2], f"decision:{answer[3]}"
         result = Result(join(tokens), tokens)
         result._map = offset_map(tokens)
         for t in tokens:

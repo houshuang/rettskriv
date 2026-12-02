@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rettskriv import corpus  # noqa: E402
+from rettskriv import corpus, decisions  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 
 OUT = ROOT / "out" / "modern"
@@ -33,13 +33,14 @@ def version() -> dict:
     return {"commit": commit, "lexicon": digest.hexdigest()[:12]}
 
 
-def build(book: str, engines: dict[str, Engine]) -> dict:
+def build(book: str, engines: dict[str, Engine], decided: bool = True) -> dict:
     data = corpus.load(book)
     default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
     texts = corpus.texts(data)
     for engine in engines.values():
         engine.learn_book(texts)
         engine.year = data.get("printed_year")
+    answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
     items, stats = {}, Counter()
     for item in data["items"]:
         if item.get("kind") != "piece":
@@ -51,14 +52,16 @@ def build(book: str, engines: dict[str, Engine]) -> dict:
         engine = engines[lang]
         fields = {}
         for path, text, verse in corpus.units(item):
-            result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path))
+            key = "/".join(str(p) for p in path)
+            stored = decisions.for_unit(answers[lang], item["id"], key, text)
+            result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path), decided=stored)
             for t in result.tokens:
                 if t.word:
                     stats["words"] += 1
                     stats["changed"] += t.out != t.text
+                    stats["decided"] += t.reason.startswith("decision:")
             if result.text == text:
                 continue
-            key = "/".join(str(p) for p in path)
             if path[-1] == "lines":
                 lines = result.text.split("\n")
                 assert len(lines) == text.count("\n") + 1, (book, item["id"], key)
@@ -81,11 +84,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("books", nargs="*")
     parser.add_argument("--out", type=Path, default=OUT, help="layer folder (default out/modern)")
+    parser.add_argument("--no-decisions", action="store_true", help="ignore the stored answers in decisions/")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
     for book in args.books or corpus.books():
-        layer = build(book, engines)
+        layer = build(book, engines, decided=not args.no_decisions)
         with open(args.out / f"{book}.json", "w", encoding="utf-8") as handle:
             json.dump(layer, handle, ensure_ascii=False, indent=1)
         s = layer["stats"]

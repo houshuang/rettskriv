@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from rettskriv import corpus  # noqa: E402
+from rettskriv import decisions  # noqa: E402
 from rettskriv.doubt import doubts  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 from rettskriv.text import tokenise  # noqa: E402
@@ -128,7 +129,7 @@ def load() -> list[dict]:
         return [json.loads(line) for line in handle]
 
 
-def run(units: list[dict]) -> tuple[Counter, dict[str, list]]:
+def run(units: list[dict], decided: bool = False) -> tuple[Counter, dict[str, list]]:
     """Modernise every gold paragraph with its book learned, as tools/build.py does."""
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
     by_book = defaultdict(list)
@@ -142,6 +143,7 @@ def run(units: list[dict]) -> tuple[Counter, dict[str, list]]:
             engine.learn_book(texts)
             engine.year = data.get("printed_year")
         items = {item.get("id"): item for item in data["items"]}
+        answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
         for unit in book_units:
             item = items.get(unit["piece"])
             path = tuple(int(p) if p.isdigit() else p for p in unit["path"].split("/"))
@@ -149,7 +151,8 @@ def run(units: list[dict]) -> tuple[Counter, dict[str, list]]:
             # the corpus may have changed since the review: trust its block type only where the text still matches
             same = bool(item) and any(p == path and text == unit["original"] for p, text, _ in corpus.units(item))
             attribution = same and corpus.attribution(item, path)
-            result = engines[unit["lang"]].modernise(unit["original"], verse=verse, attribution=attribution)
+            stored = decisions.for_unit(answers[unit["lang"]], unit["piece"], unit["path"], unit["original"])
+            result = engines[unit["lang"]].modernise(unit["original"], verse=verse, attribution=attribution, decided=stored)
             now = {t.start: t for t in result.tokens if t.word}
             flagged = {d["at"]: d for d in doubts(engines[unit["lang"]], result.tokens)}
             for d in flagged.values():
@@ -208,12 +211,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", type=Path, nargs="?", const=EVAL, help="freeze reviewed samples from this folder")
     parser.add_argument("--update-baseline", action="store_true")
+    parser.add_argument("--decisions", action="store_true", help="apply the stored answers in decisions/ (compare, do not baseline)")
     parser.add_argument("--list", metavar="KIND", help="print the words of one kind (e.g. 'ok lost', new)")
     args = parser.parse_args()
     if args.build:
         build(args.build)
         return
-    counts, listing = run(load())
+    counts, listing = run(load(), decided=args.decisions)
+    if args.decisions:
+        print("stored decisions applied")
     order = ["ok kept", "ok lost", "ok altered", "bad left", "bad fixed", "bad printed", "bad altered",
              "miss fixed", "miss open", "new"]
     baseline = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
@@ -227,7 +233,7 @@ def main() -> None:
     if args.list:
         for row in listing[args.list]:
             print("\t".join(row))
-    if args.update_baseline:
+    if args.update_baseline and not args.decisions:
         BASELINE.write_text(json.dumps({k: counts[k] for k in sorted(counts)}, indent=1) + "\n")
         print("baseline updated")
     elif worse:
