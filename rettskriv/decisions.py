@@ -16,7 +16,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DECISIONS = ROOT / "decisions"
 # from the gold pilot: at 0.8 two-reading and verb-form answers fix about half the reviewed
 # errors and overturn under 1% of approved words; capitals gain little and need more
-THRESHOLDS = {"reading": 0.8, "inflection": 0.8, "capital": 0.95}
+THRESHOLDS = {"reading": 0.9, "inflection": 0.8, "capital": 0.95}
+# forms whose readings turn on sense or syntax the model judged badly in review (2 Dec 2026):
+# at (å only before an infinitive), vide (vet, vite), andet/anden (annet, andre, annen),
+# lidt (litt or suffered), knap (knapp, knapt), høi (høy or a mound), and Fader for God
+UNDECIDED = {"at", "vide", "andet", "anden", "lidt", "knap", "høi", "fader", "faderen", "faders", "faderens"}
 
 
 def text_hash(text: str) -> str:
@@ -38,7 +42,8 @@ def load(lang: str, book: str, root: Path = DECISIONS, thresholds: dict | None =
     with open(file, encoding="utf-8") as handle:
         for line in handle:
             row = json.loads(line)
-            if row["choice"] == row["to"] or row["p"] < thresholds.get(row["kind"], 1.01):
+            if (row["choice"] == row["to"] or row["p"] < thresholds.get(row["kind"], 1.01)
+                    or row["from"].lower() in UNDECIDED):
                 continue
             key = (row["piece"], row["path"], row["hash"])
             found.setdefault(key, {})[row["at"]] = (row["from"], row["to"], row["choice"], row["kind"])

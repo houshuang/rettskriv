@@ -639,7 +639,9 @@ class Engine:
         for t in tokens:
             answer = decided.get(t.start) if decided and t.word else None
             if answer and answer[0] == t.text and answer[1] == t.out:
-                t.out, t.reason = answer[2], f"decision:{answer[3]}"
+                # a chosen form takes the case the engine gives any modern form (Sag → sak)
+                chosen = answer[2] if answer[3] == "capital" else self.case(t, answer[2].lower())
+                t.out, t.reason = chosen, f"decision:{answer[3]}"
         result = Result(join(tokens), tokens)
         result._map = offset_map(tokens)
         for t in tokens:

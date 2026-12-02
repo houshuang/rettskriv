@@ -135,7 +135,7 @@ def match(d: dict, better: str) -> str | None:
 def corpus_calls(books: list[str], kinds: set[str], only: set | None) -> list[tuple]:
     """(key, state, questions, row) for every doubt of the given kinds in the books;
     only: restrict to these (book, piece, path) fields."""
-    from rettskriv.decisions import text_hash
+    from rettskriv.decisions import UNDECIDED, text_hash
     engines = {"nob": Engine("nob")}
     calls = []
     for book in books:
@@ -155,7 +155,7 @@ def corpus_calls(books: list[str], kinds: set[str], only: set | None) -> list[tu
                     continue
                 result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path))
                 for d in doubts(engine, result.tokens):
-                    if d["kind"] not in kinds:
+                    if d["kind"] not in kinds or d["from"].lower() in UNDECIDED:
                         continue
                     state, qs = question(d, result.tokens, data.get("printed_year"))
                     row = {"book": book, "piece": item["id"], "path": key_path, "hash": text_hash(text),
