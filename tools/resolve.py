@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rettskriv import corpus  # noqa: E402
+from rettskriv import corpus, labels  # noqa: E402
 from rettskriv.doubt import doubts  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 
@@ -141,19 +141,22 @@ def corpus_calls(books: list[str], kinds: set[str], only: set | None) -> list[tu
     for book in books:
         data = corpus.load(book)
         default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
+        plans = labels.book_plan(data, labels.load(book), default)  # as tools/build.py reads the book
         engine = engines["nob"]
-        engine.learn_book(corpus.texts(data))
+        engine.learn_book(labels.norwegian_texts(data, plans))
         engine.year = data.get("printed_year")
         for item in data["items"]:
             if item.get("kind") != "piece":
-                continue
-            if corpus.detect(" ".join(t for _, t, _ in corpus.units(item)), default) != "nob":
                 continue
             for path, text, verse in corpus.units(item):
                 key_path = "/".join(map(str, path))
                 if only is not None and (book, item["id"], key_path) not in only:
                     continue
-                result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path))
+                lang, run_in = plans[(item["id"], key_path)]
+                if lang != "nob":
+                    continue
+                result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
+                                          run_in=run_in and not verse)
                 for d in doubts(engine, result.tokens):
                     if d["kind"] not in kinds or d["from"].lower() in UNDECIDED:
                         continue
