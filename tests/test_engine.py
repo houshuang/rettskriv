@@ -124,7 +124,7 @@ class KeptSpellings(unittest.TestCase):
         self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
 
     def test_a_kept_word_takes_å_for_aa(self):
-        self.assertEqual(modern("han kom maaske paany"), "han kom måske påny")
+        self.assertEqual(modern("han kom maaske endogsaa"), "han kom måske endogså")
         NOB.learn_book(["han kom maaske"])  # the book writes it in lower case: a capital is no name
         self.assertEqual(modern("Maaske kom han"), "Måske kom han")
 
@@ -174,7 +174,7 @@ class LinesAndCompounds(unittest.TestCase):
     def test_a_measure_does_not_end_the_sentence_before_a_ware(self):
         self.assertEqual(modern("for 3 Pd. Smør"), "for 3 pd. smør")
         self.assertEqual(modern("omtrent 500,000 Spd. Dette kan"), "omtrent 500,000 Spd. Dette kan")
-        self.assertEqual(modern("et Krus, ɔ: Hunkjøn) er"), "et krus, ɔ: Hunkjøn) er")
+        self.assertEqual(modern("et Krus, ɔ: Hunkjøn) er"), "et krus, ɔ: hunkjønn) er")
 
     def test_the_highest_is_god(self):
         self.assertEqual(modern("og den Høiestes Kraft skal"), "og den Høiestes kraft skal")

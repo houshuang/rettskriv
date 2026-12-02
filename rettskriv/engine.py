@@ -510,13 +510,15 @@ class Engine:
         """Whether a form belongs to a word the lexicon or the rules respell (billeder: billede
         → bilde; sprogets: sproget → språket; gut → gutt): an old spelling, even where the
         bank also lists it."""
-        stems = {low}
+        stems = {low: None}
         for ending in ("ene", "ers", "er", "et", "en", "e", "s"):
             if low.endswith(ending) and len(low) - len(ending) >= 3:
                 stem = low[: -len(ending)]
-                stems.update({stem, stem + "e", stem + "et", stem + "en"})
-        for form in stems:
-            if any(not e.keep and e.target != form for e in self.lexicon.get(form, [])):
+                for form in (stem, stem + "e", stem + "et", stem + "en"):
+                    stems.setdefault(form, stem)
+        for form, stem in stems.items():
+            # naboe → nabo says nothing about naboen: the row's target is the stem itself
+            if any(not e.keep and e.target != form and e.target != stem for e in self.lexicon.get(form, [])):
                 return True
             if isinstance(self.rule_target(form), tuple):
                 return True
