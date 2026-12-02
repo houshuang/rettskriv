@@ -102,6 +102,14 @@ class Names(unittest.TestCase):
         self.assertNotIn("Aand", NOB.names)
 
 
+class SourceLines(unittest.TestCase):
+    def test_titles_in_a_source_line_stay_as_printed(self):
+        NOB.nouncaps = True
+        NOB.names = set()
+        out = NOB.modernise("(Af Børnevennen, 2det Oplag.)", attribution=True).text
+        self.assertEqual(out, "(Av Børnevennen, 2det Oplag.)")
+
+
 class LinesAndCompounds(unittest.TestCase):
     def test_hyphen_part_follows_the_first(self):
         self.assertEqual(modern("over Hardanger-Fjeld"), "over Hardanger-Fjeld")

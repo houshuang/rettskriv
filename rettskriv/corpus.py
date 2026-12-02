@@ -61,6 +61,11 @@ def units(item: dict):
             yield ("notes", n, "text"), note["text"], False
 
 
+def attribution(item: dict, path: tuple) -> bool:
+    """Whether a unit is a source line (block type attr): author, work and edition."""
+    return path[0] == "blocks" and item["blocks"][path[1]].get("type") == "attr"
+
+
 def texts(data: dict) -> list[str]:
     return [text for item in data["items"] for _, text, _ in units(item)]
 

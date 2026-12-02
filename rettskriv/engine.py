@@ -92,6 +92,7 @@ class Engine:
         self.trusted = set(json.loads(trusted.read_text()).get(lang, [])) if trusted.exists() else set()
         self.obligatory = {r.name for r in OBLIGATORY[lang]}
         self._cand: dict[str, tuple[str, tuple[str, ...]] | str] = {}
+        self._attribution = False
 
     # -- book-level context -------------------------------------------------
 
@@ -468,6 +469,10 @@ class Engine:
         """Set tokens[i].out. Returns False if the decision needs the second pass."""
         token = tokens[i]
         low = token.lower
+        if self._attribution and token.capitalised and not token.initial and not token.upper:
+            token.out = token.text
+            token.reason = "name"
+            return True
         if token.text == "I" and (prev := self.neighbours(tokens, i, words)[0]) is not None and self.is_name(prev):
             # Otto I, Christian I: a numeral after a name, not the pronoun
             token.out = token.text
@@ -565,7 +570,10 @@ class Engine:
                 token.meta["candidates"] = target.split(":", 1)[1]
         return True
 
-    def modernise(self, text: str, verse: bool = False) -> Result:
+    def modernise(self, text: str, verse: bool = False, attribution: bool = False) -> Result:
+        """attribution: a source line («Af Børnevennen», «(Af Maanedskriftet „Minerva“)»),
+        whose capitals mid-line are names and titles: those stay as printed."""
+        self._attribution = attribution
         tokens = tokenise(text, verse=verse)
         words = [i for i, t in enumerate(tokens) if t.word]
         pending = [i for i in words if not self.decide(tokens, i, words, second_pass=False)]

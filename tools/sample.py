@@ -54,12 +54,12 @@ def main() -> None:
             hits = []
             for candidate in candidates:
                 item, path, text, verse, lang = candidate
-                result = engines[lang].modernise(text, verse=verse)
+                result = engines[lang].modernise(text, verse=verse, attribution=corpus.attribution(item, path))
                 if any(t.word and t.out != t.text and t.lower in forms for t in result.tokens):
                     hits.append(candidate)
             candidates = hits
         for item, path, text, verse, lang in rng.sample(candidates, min(args.per_book, len(candidates))):
-            result = engines[lang].modernise(text, verse=verse)
+            result = engines[lang].modernise(text, verse=verse, attribution=corpus.attribution(item, path))
             changes = []
             marked = []
             for t in result.tokens:

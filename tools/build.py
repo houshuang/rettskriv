@@ -51,7 +51,7 @@ def build(book: str, engines: dict[str, Engine]) -> dict:
         engine = engines[lang]
         fields = {}
         for path, text, verse in corpus.units(item):
-            result = engine.modernise(text, verse=verse)
+            result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path))
             for t in result.tokens:
                 if t.word:
                     stats["words"] += 1
