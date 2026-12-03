@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rettskriv import corpus  # noqa: E402
+from rettskriv import corpus, decisions, labels  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 
 OUT = ROOT / "out" / "eval"
@@ -26,6 +26,9 @@ def main() -> None:
     parser.add_argument("--per-book", type=int, default=4)
     parser.add_argument("--min-words", type=int, default=40)
     parser.add_argument("--forms", type=Path, help="only paragraphs that change one of these old forms (one per line)")
+    parser.add_argument("--as-built", action="store_true",
+                        help="render as tools/build.py does: block labels, run-in verse and stored answers")
+    parser.add_argument("--outside-gold", action="store_true", help="only books with no paragraph in the gold set")
     args = parser.parse_args()
     forms = set(args.forms.read_text().split()) if args.forms else None
     OUT.mkdir(parents=True, exist_ok=True)
@@ -33,10 +36,21 @@ def main() -> None:
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
     units, md = [], [f"# Acceptance sample {args.name}\n"]
     change_id = 0
-    for book in corpus.books():
+    books = corpus.books()
+    if args.outside_gold:
+        gold = ROOT / "tests" / "gold" / "acceptance.jsonl"
+        known = {json.loads(line)["book"] for line in open(gold, encoding="utf-8")}
+        books = [b for b in books if b not in known]
+    for book in books:
         data = corpus.load(book)
         default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
-        texts = corpus.texts(data)
+        plans, answers = None, {}
+        if args.as_built:
+            plans = labels.book_plan(data, labels.load(book), default)
+            texts = labels.norwegian_texts(data, plans)
+            answers = {lang: decisions.load(lang, book) for lang in engines}
+        else:
+            texts = corpus.texts(data)
         for engine in engines.values():
             engine.learn_book(texts)
             engine.year = data.get("printed_year")
@@ -44,22 +58,23 @@ def main() -> None:
         for item in data["items"]:
             if item.get("kind") != "piece":
                 continue
-            lang = corpus.detect(" ".join(t for _, t, _ in corpus.units(item)), default)
-            if lang not in engines:
-                continue
+            detected = corpus.detect(" ".join(t for _, t, _ in corpus.units(item)), default)
             for path, text, verse in corpus.units(item):
+                lang, run_in = plans[(item["id"], "/".join(map(str, path)))] if plans else (detected, False)
+                if lang not in engines:
+                    continue
                 if path[0] == "blocks" and len(text.split()) >= args.min_words:
-                    candidates.append((item, path, text, verse, lang))
+                    candidates.append((item, path, text, verse, lang, run_in))
         if forms is not None:
             hits = []
             for candidate in candidates:
-                item, path, text, verse, lang = candidate
-                result = engines[lang].modernise(text, verse=verse, attribution=corpus.attribution(item, path))
+                item, path, text, verse, lang, run_in = candidate
+                result = render(engines[lang], answers.get(lang, {}), item, path, text, verse, run_in)
                 if any(t.word and t.out != t.text and t.lower in forms for t in result.tokens):
                     hits.append(candidate)
             candidates = hits
-        for item, path, text, verse, lang in rng.sample(candidates, min(args.per_book, len(candidates))):
-            result = engines[lang].modernise(text, verse=verse, attribution=corpus.attribution(item, path))
+        for item, path, text, verse, lang, run_in in rng.sample(candidates, min(args.per_book, len(candidates))):
+            result = render(engines[lang], answers.get(lang, {}), item, path, text, verse, run_in)
             changes = []
             marked = []
             for t in result.tokens:
@@ -80,6 +95,12 @@ def main() -> None:
     (OUT / f"{args.name}.md").write_text("\n".join(md))
     words = sum(len(u["original"].split()) for u in units)
     print(f"{len(units)} paragraphs, {words} words, {change_id} changes -> {OUT / args.name}.md")
+
+
+def render(engine, answers: dict, item: dict, path: tuple, text: str, verse: bool, run_in: bool):
+    stored = decisions.for_unit(answers, item["id"], "/".join(map(str, path)), text) if answers else None
+    return engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
+                            decided=stored, run_in=run_in and not verse)
 
 
 if __name__ == "__main__":

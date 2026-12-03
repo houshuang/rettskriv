@@ -114,6 +114,10 @@ def readings(engine, token: Token) -> list[str]:
                 if "verb:inf" in forms_of[lemma].get(c, ()):
                     found += [f for f, tags in sorted(forms_of[lemma].items())
                               if "verb:pres" in tags and f not in found]
+        if engine.bank.common(low):
+            # an a-infinitive valid today (vinna, spørja) stays: no need for the e-infinitive
+            found = [c for c in found if c == low or not any(
+                "verb:inf" in forms_of[lemma].get(c, ()) for lemma in lemma_of.get(c, ()))]
     if low not in found:
         found.append(low)
     return found if len(found) > 1 else []

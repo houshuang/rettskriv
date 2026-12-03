@@ -70,6 +70,11 @@ MINOR_TAGS = frozenset({"symb", "fork", "interj"})
 FIRST_NAMES_IN_S = {"mogens", "hans", "klaus", "claus", "nils", "niels", "lars", "mons", "jens", "anders",
                     "vincents", "markus", "magnus", "thomas", "tomas", "andreas", "jonas", "elias", "mathias",
                     "matias", "tobias", "nikolaus", "paulus", "petrus", "julius", "ambrosius", "erasmus"}
+BIBLE_BOOKS = {"Mos", "Jos", "Dom", "Sam", "Kong", "Kg", "Krøn", "Esr", "Neh", "Est", "Job", "Ps", "Psalm",
+               "Ordspr", "Præd", "Pred", "Es", "Esai", "Jer", "Ez", "Ezech", "Dan", "Hos", "Joel", "Am", "Mik",
+               "Hab", "Zach", "Sak", "Mal", "Tob", "Sir", "Visd", "Makk", "Matth", "Matt", "Mat", "Mark", "Marc",
+               "Luk", "Luc", "Joh", "Ap", "Apg", "Rom", "Kor", "Cor", "Gal", "Ef", "Eph", "Fil", "Phil", "Kol",
+               "Col", "Thess", "Tess", "Tim", "Tit", "Hebr", "Ebr", "Jak", "Pet", "Petr", "Jud", "Aab", "Åp"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
                 "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
                 "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige"}  # den Høiestes Kraft: God
@@ -528,7 +533,8 @@ class Engine:
 
     def hyphen_parts(self, tokens: list[Token]) -> None:
         """The part after a hyphen in a place or person name stays as printed (Hardanger-Fjeld,
-        not Hardanger-fjell); the Holy Spirit keeps its capital (Hellig-Ånd, Hellig Ånd)."""
+        not Hardanger-fjell); the Holy Spirit keeps its capital (Hellig-Ånd, Hellig Ånd), and
+        so does Vor Herre."""
         for i in range(len(tokens) - 2):
             first, gap, part = tokens[i], tokens[i + 1], tokens[i + 2]
             if not (first.word and gap.text in ("-", " ") and part.word and first.capitalised and part.capitalised):
@@ -539,6 +545,28 @@ class Engine:
                 part.out, part.reason = part.text, "name"
             elif first.lower == "hellig" and part.lower.startswith(("aand", "ånd")):
                 part.out = part.out[:1].upper() + part.out[1:]
+            elif gap.text == " " and first.lower in ("vor", "vår") and part.lower in ("herre", "herres", "frelser", "frelsers"):
+                first.out = first.out[:1].upper() + first.out[1:]  # Vor Herre: a name for God
+        self.syllables(tokens)
+
+    def syllables(self, tokens: list[Token]) -> None:
+        """A word split into syllables for reading (Drik-ker, for-stan-dig, Øv-rig-hed) stays
+        as printed: its parts are no words, and respelling them (drikk-ker) makes nonsense."""
+        i = 0
+        while i < len(tokens):
+            chain = [i]
+            while (chain[-1] + 2 < len(tokens) and tokens[chain[-1]].word and tokens[chain[-1] + 1].text == "-"
+                   and tokens[chain[-1] + 2].word):
+                chain.append(chain[-1] + 2)
+            if len(chain) >= 2 and all(len(tokens[k].text) <= 4 for k in chain):
+                joined = "".join(tokens[k].lower for k in chain)
+                # two words joined by a hyphen (lige-som, ud-af) are a compound, not syllables
+                parted = len(chain) >= 3 or any(not self.bank.common(tokens[k].lower) and not any(
+                    not e.keep for e in self.lexicon.get(tokens[k].lower, [])) for k in chain)
+                if parted and (self.bank.common(joined) or joined in self.lexicon):
+                    for k in chain:
+                        tokens[k].out, tokens[k].reason = tokens[k].text, "literal"
+            i = chain[-1] + 1
 
     @staticmethod
     def literal(tokens: list[Token], i: int) -> bool:
@@ -561,6 +589,11 @@ class Engine:
         if self._attribution and token.capitalised and not token.initial and not token.upper:
             token.out = token.text
             token.reason = "name"
+            return True
+        if token.text in BIBLE_BOOKS and i + 1 < len(tokens) and re.match(r"\.\s*\d", tokens[i + 1].text):
+            # a book of the Bible abbreviated before a number (Ps. 50, 2 Makk. 3)
+            token.out = token.text
+            token.reason = "literal"
             return True
         if token.text == "I" and (prev := self.neighbours(tokens, i, words)[0]) is not None and self.is_name(prev):
             # Otto I, Christian I: a numeral after a name, not the pronoun

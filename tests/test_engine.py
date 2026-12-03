@@ -136,6 +136,15 @@ class KeptSpellings(unittest.TestCase):
     def test_a_word_whose_å_form_shifted_meaning_stays_as_printed(self):
         self.assertEqual(modern("Gutten var kaad og glad"), "Gutten var kaad og glad")
 
+    def test_a_word_split_into_syllables_stays_as_printed(self):
+        self.assertIn("Drik-ker", modern("Han maa Drik-ker og for-stan-dig"))
+
+    def test_a_bible_book_before_a_number_keeps_its_capital(self):
+        self.assertIn("Ps. 50", modern("som der staar i Ps. 50 og 2 Makk. 3"))
+
+    def test_vor_herre_keeps_its_capital(self):
+        self.assertIn("Vår Herre", modern("da sagde Vor Herre til ham"))
+
     def test_a_genitive_follows_its_noun(self):
         self.assertIn("språkets", modern("det norske Sprogets Lyde"))
         self.assertEqual(modern("om Sygdommens Beskaffenhed"), "om sykdommens beskaffenhet")
