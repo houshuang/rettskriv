@@ -133,6 +133,9 @@ class KeptSpellings(unittest.TestCase):
         self.assertIn("Baard", modern("da sagde Baard til ham"))
         self.assertIn("vaaged", modern("han vaaged hele Natten"))
 
+    def test_a_word_whose_å_form_shifted_meaning_stays_as_printed(self):
+        self.assertEqual(modern("Gutten var kaad og glad"), "Gutten var kaad og glad")
+
     def test_a_genitive_follows_its_noun(self):
         self.assertIn("språkets", modern("det norske Sprogets Lyde"))
         self.assertEqual(modern("om Sygdommens Beskaffenhed"), "om sykdommens beskaffenhet")

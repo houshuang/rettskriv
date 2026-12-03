@@ -96,6 +96,7 @@ def readings(engine, token: Token) -> list[str]:
         target = low if entry.keep else entry.target
         if target not in found:
             found.append(target)
+    found += [c for c in engine.choices.get(low, []) if c not in found]
     reason = token.reason.split(":")[0]
     if reason == "ambiguous" or token.reason.startswith("ambiguous"):
         rule = engine.rule_target(low)
@@ -105,6 +106,14 @@ def readings(engine, token: Token) -> list[str]:
         rule = engine.rule_target(low)
         if isinstance(rule, tuple) and rule[0] not in found:
             found.append(rule[0])
+    if engine.lang == "nno" and low.endswith("a"):
+        # landsmål wrote the present plural like the infinitive (dei segja: seier)
+        lemma_of, forms_of = paradigms("nno")
+        for c in list(found):
+            for lemma in sorted(lemma_of.get(c, ())):
+                if "verb:inf" in forms_of[lemma].get(c, ()):
+                    found += [f for f, tags in sorted(forms_of[lemma].items())
+                              if "verb:pres" in tags and f not in found]
     if low not in found:
         found.append(low)
     return found if len(found) > 1 else []
@@ -138,7 +147,8 @@ def doubts(engine, tokens: list[Token]) -> list[dict]:
             if choices:
                 entry = ("inflection", choices)
         if entry is None and reason not in ("name", "short"):
-            choices = readings(engine, t) if (reason in UNSURE or len({e.target for e in engine.lexicon.get(t.lower, [])}) > 1) else []
+            choices = readings(engine, t) if (reason in UNSURE or t.lower in engine.choices
+                                              or len({e.target for e in engine.lexicon.get(t.lower, [])}) > 1) else []
             if choices:
                 entry = ("reading", choices)
         if entry is None and out == t.text and reason in ("lexicon-keep", "unknown", "pending") and t.lower not in engine.bank:

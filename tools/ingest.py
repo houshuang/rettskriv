@@ -6,9 +6,17 @@ fix     -> the auditor's target, if every word of it is a non-archaic bank form 
 keep    -> "=" (leave as printed)
 context -> "=" with the readings in the note, until a context rule is written
 Verification verdicts: results/verify-*.tsv (id, agree, target, note).
+
+--round N merges one audit round into the committed audit.csv: rows of that round
+replace the row for the same form in place, new forms are appended, and every other
+row stays as it is. Without --round the file is rebuilt from all results in out/audit,
+which drops rows whose packets are no longer there; prefer --round.
+Forms from in-bank packets that the auditor kept are left out: the engine already keeps a bank word, and
+a keep row would block the rules that respell its other readings (Kryster, Helbred).
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import sys
 from pathlib import Path
@@ -83,6 +91,10 @@ def done_sources(lang: str) -> set[str]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--round", type=int, help="merge only this round's rows into the committed file")
+    args = parser.parse_args()
+    marker = f"-r{args.round}-" if args.round is not None else None
     items, results, checks = packets(), verdicts(), verifications()
     for lang in ("nob", "nno"):
         bank, archaism = Bank(lang), Archaism(lang)
@@ -90,6 +102,8 @@ def main() -> None:
         rows, seen, rejected = [], set(), 0
         for vid, verdict in sorted(results.items()):
             if not vid.startswith(lang) or vid not in items:
+                continue
+            if marker and marker not in verdict["shard"]:
                 continue
             item = items[vid]
             source = item["source"].lower()
@@ -125,6 +139,8 @@ def main() -> None:
                     target = "="
             if target == source:
                 continue
+            if marker and target == "=" and "inbank" in verdict["shard"]:
+                continue
             seen.add(source)
             rows.append((source, target, "", note, f"audit:{verdict['shard']}"))
         path = ROOT / "lexicon" / FOLDER[lang] / "audit.csv"
@@ -134,12 +150,17 @@ def main() -> None:
                 continue
             with open(other) as handle:
                 curated |= {r["source"].lower() for r in csv.DictReader(handle) if r["source"]}
-        with open(path, "w", newline="") as handle:
+        rows = [row for row in rows if row[0] not in curated]
+        if marker:
+            with open(path, newline="", encoding="utf-8") as handle:
+                old = [tuple(r[k] for k in ("source", "target", "when", "note", "origin")) for r in csv.DictReader(handle)]
+            fresh = {row[0]: row for row in rows}
+            merged = [fresh.pop(row[0].lower(), row) for row in old]
+            rows = merged + [row for row in rows if row[0] in fresh]
+        with open(path, "w", newline="", encoding="utf-8") as handle:
             writer = csv.writer(handle)
             writer.writerow(["source", "target", "when", "note", "origin"])
-            for row in rows:
-                if row[0] not in curated:
-                    writer.writerow(row)
+            writer.writerows(rows)
         print(lang, len(rows), "rows,", rejected, "targets rejected")
 
 

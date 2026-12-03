@@ -126,8 +126,13 @@ a hash of the text, so a changed text loses them. **Labels** (`labels/<book>.jso
 reading drills and quoted language examples stay as printed, and verse run into a
 paragraph keeps its line capitals. **Decisions** (`decisions/<lang>/<book>.jsonl`,
 `tools/resolve.py`) answer the doubts the engine flags for one occurrence (which verb
-form an old ending stands for, which of two readings a form has). Without them the
-engine runs deterministically; `tools/build.py --no-labels --no-decisions` does that.
+form an old ending stands for, which of two readings a form has). `lexicon/<norm>/choices.tsv`
+adds readings the lexicon alone does not offer (landsmål *aa*: å, og or på). Bokmål
+and nynorsk have their own thresholds and never-decided forms (`rettskriv/decisions.py`);
+`tools/resolve.py --lang nno` answers the nynorsk texts. The build reports how many
+stored answers and labels still match the corpus, so a changed text or engine shows up as
+a drop. Without them the engine runs deterministically; `tools/build.py --no-labels
+--no-decisions` does that.
 
 ## Related work
 

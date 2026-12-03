@@ -51,6 +51,7 @@ PRONOUN_OBJECTS = {"sig", "ham", "hende", "dem", "os", "mig", "dig", "eder", "je
 ROOT = Path(__file__).resolve().parent.parent
 NAME_SHARE = 0.5
 NAME_NOTE = re.compile(r"\bname", re.I)
+PRINTED_NOTE = re.compile(r"^as printed\b", re.I)  # kept with aa too: the å form reads as another word today
 # kept spellings whose capital usually means God or Scripture (den himmelske Faders, i Bibelen)
 SACRED_KEPT = {"faderen", "faders", "faderens", "sønnen", "sønnens", "herres", "frelsers",
                "bibelen", "bibelens", "skriften", "skriftens", "almægtige"}
@@ -90,6 +91,7 @@ class Engine:
         self.lang = lang
         self.bank = Bank(lang)
         self.lexicon = lexmod.load(lang)
+        self.choices = lexmod.choices(lang)
         self.archaism = Archaism(lang)
         self.names: set[str] = set()
         self.lowered: set[str] = set()
@@ -677,7 +679,8 @@ class Engine:
         if token.capitalised and (token.text in self.names or self.bank.proper_only(token.text)
                                   or self.genitive_of_name(token)):
             return out
-        if entry is not None and (NAME_NOTE.search(entry.note or "") or entry.origin == "homograph"):
+        if entry is not None and (NAME_NOTE.search(entry.note or "") or PRINTED_NOTE.search(entry.note or "")
+                                  or entry.origin == "homograph"):
             # a homograph row keeps the form for its other reading (vaaged: våget or våket)
             return out
         new = out.replace("AA", "Å").replace("Aa", "Å").replace("aa", "å")

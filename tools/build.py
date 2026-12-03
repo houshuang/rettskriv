@@ -44,6 +44,10 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled:
         engine.year = data.get("printed_year")
     answers = {lang: decisions.load(lang, book) if decided else {} for lang in engines}
     items, stats = {}, Counter()
+    # stored answers and labels are keyed by piece, path and text hash: count how many still
+    # match, so a reorganised corpus or a changed engine shows up as a drop, not silently
+    stats["answers"] = sum(len(field) for lang in answers.values() for field in lang.values())
+    stats["labels"] = len(found)
     for item in data["items"]:
         if item.get("kind") != "piece":
             continue
@@ -51,6 +55,7 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled:
         for path, text, verse in corpus.units(item):
             key = "/".join(str(p) for p in path)
             lang, run_in = plans[(item["id"], key)]
+            stats["labels matched"] += labels.for_unit(found, item["id"], key, text) is not None
             if lang not in engines:
                 stats["units left"] += 1
                 continue
@@ -93,12 +98,19 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
+    total = Counter()
     for book in args.books or corpus.books():
         layer = build(book, engines, decided=not args.no_decisions, labelled=not args.no_labels)
         with open(args.out / f"{book}.json", "w", encoding="utf-8") as handle:
             json.dump(layer, handle, ensure_ascii=False, indent=1)
         s = layer["stats"]
         print(f"{book}: {s.get('changed', 0)}/{s.get('words', 0)} words changed, {len(layer['items'])} pieces")
+        total.update(s)
+    for kind, used, stored in (("stored answers", "decided", "answers"), ("labels", "labels matched", "labels")):
+        if total[stored]:
+            share = total[used] / total[stored]
+            print(f"{kind}: {total[used]} of {total[stored]} still apply ({share:.0%})"
+                  + ("; refresh them (tools/resolve.py, tools/label.py)" if share < 0.95 else ""))
 
 
 if __name__ == "__main__":

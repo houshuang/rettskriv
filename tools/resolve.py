@@ -31,6 +31,14 @@ from rettskriv.engine import Engine  # noqa: E402
 GOLD = ROOT / "tests" / "gold" / "acceptance.jsonl"
 WINDOW = 30  # words of context on each side
 
+NYNORSK = {
+    "inflection": ("A Norwegian text printed {year} in landsmål (old nynorsk) is being modernised to today's nynorsk. "
+                   "The marked word [[...]] is a verb form or participle. Which modern form says the same as the "
+                   "printed word in this sentence (tense, participle or adjective, singular or plural agreement)?"),
+    "reading": ("A Norwegian text printed {year} in landsmål (old nynorsk) is being modernised to today's nynorsk. "
+                "The marked printed word [[...]] can be read in more than one way. Which modern form says what the "
+                "printed word means in this sentence? Choose the printed form itself if the word should stay as printed."),
+}
 INSTRUCTIONS = {
     "inflection": ("A Norwegian text printed {year} in Dano-Norwegian is being modernised to today's bokmål. "
                    "The marked word [[...]] is a verb form or participle. Which modern form says the same as the "
@@ -56,13 +64,14 @@ def window(tokens, at: int, out: bool) -> str:
     return "".join(parts).replace("\n", " / ")
 
 
-def question(d: dict, tokens, year) -> tuple[str, list]:
+def question(d: dict, tokens, year, lang: str = "nob") -> tuple[str, list]:
     from limbic.cerebellum.decide import Question
     printed, modern = window(tokens, d["at"], False), window(tokens, d["at"], True)
     state = f"Printed ({year or 'about 1850'}): {printed}\n\nModern draft: {modern}"
-    options = {c: (f"write «{c}»{grammar(c, d)}" if c.lower() != d["from"].lower() else f"leave as printed: «{c}»")
+    options = {c: (f"write «{c}»{grammar(c, d, lang)}" if c.lower() != d["from"].lower() else f"leave as printed: «{c}»")
                for c in d["choices"]}
-    return state, [Question("form", INSTRUCTIONS[d["kind"]].format(year=year or "in the 1800s"), options)]
+    text = (NYNORSK if lang == "nno" else INSTRUCTIONS)[d["kind"]]
+    return state, [Question("form", text.format(year=year or "in the 1800s"), options)]
 
 
 LABELS = {"verb:inf": "infinitive (å …, after a modal)", "verb:pres": "present tense",
@@ -71,12 +80,12 @@ LABELS = {"verb:inf": "infinitive (å …, after a modal)", "verb:pres": "presen
           "adj:part": "participle used as adjective"}
 
 
-def grammar(form: str, d: dict) -> str:
+def grammar(form: str, d: dict, lang: str = "nob") -> str:
     """What a verb form is, for inflection choices: «merket» past tense or past participle."""
-    if d["kind"] != "inflection":
-        return ""
+    if d["kind"] != "inflection" and not (lang == "nno" and d["kind"] == "reading" and d["from"].lower().endswith("a")):
+        return ""  # nynorsk -a readings: infinitive or the old present plural
     from rettskriv.doubt import paradigms
-    lemma_of, forms_of = paradigms("nob")
+    lemma_of, forms_of = paradigms(lang)
     tags = set()
     for lemma in lemma_of.get(form.lower(), ()):
         tags |= forms_of[lemma].get(form.lower(), set())
@@ -132,17 +141,16 @@ def match(d: dict, better: str) -> str | None:
     return next((c for c in d["choices"] if c.lower() == want.lower()), None)
 
 
-def corpus_calls(books: list[str], kinds: set[str], only: set | None) -> list[tuple]:
+def corpus_calls(books: list[str], kinds: set[str], only: set | None, lang: str = "nob") -> list[tuple]:
     """(key, state, questions, row) for every doubt of the given kinds in the books;
     only: restrict to these (book, piece, path) fields."""
     from rettskriv.decisions import UNDECIDED, text_hash
-    engines = {"nob": Engine("nob")}
+    engine = Engine(lang)
     calls = []
     for book in books:
         data = corpus.load(book)
         default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
         plans = labels.book_plan(data, labels.load(book), default)  # as tools/build.py reads the book
-        engine = engines["nob"]
         engine.learn_book(labels.norwegian_texts(data, plans))
         engine.year = data.get("printed_year")
         for item in data["items"]:
@@ -152,18 +160,19 @@ def corpus_calls(books: list[str], kinds: set[str], only: set | None) -> list[tu
                 key_path = "/".join(map(str, path))
                 if only is not None and (book, item["id"], key_path) not in only:
                     continue
-                lang, run_in = plans[(item["id"], key_path)]
-                if lang != "nob":
+                planned, run_in = plans[(item["id"], key_path)]
+                if planned != lang:
                     continue
                 result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
                                           run_in=run_in and not verse)
                 for d in doubts(engine, result.tokens):
-                    if d["kind"] not in kinds or d["from"].lower() in UNDECIDED:
+                    if d["kind"] not in kinds or d["from"].lower() in UNDECIDED[lang]:
                         continue
-                    state, qs = question(d, result.tokens, data.get("printed_year"))
+                    state, qs = question(d, result.tokens, data.get("printed_year"), lang)
                     row = {"book": book, "piece": item["id"], "path": key_path, "hash": text_hash(text),
                            "at": d["at"], "from": d["from"], "to": d["to"], "kind": d["kind"]}
-                    calls.append((f"{book}|{item['id']}|{key_path}|{d['at']}", state, qs, row))
+                    key = f"{book}|{item['id']}|{key_path}|{d['at']}" + ("" if lang == "nob" else f"|{lang}")
+                    calls.append((key, state, qs, row))
     return calls
 
 
@@ -174,7 +183,7 @@ def resolve_corpus(args) -> None:
     if args.gold_only:
         only = {(u["book"], u["piece"], u["path"]) for u in map(json.loads, open(GOLD, encoding="utf-8"))}
     books = args.books or sorted({b for b, _, _ in only} if only else corpus.books())
-    calls = corpus_calls(books, set(args.kinds.split(",")), only)
+    calls = corpus_calls(books, set(args.kinds.split(",")), only, args.lang)
     est = sum(len(s) + 200 for _, s, _, _ in calls) / 3.0 * 0.10 / 1e6
     print(f"{len(calls)} questions in {len(books)} books, about ${est:.2f}")
     if not args.execute:
@@ -201,7 +210,7 @@ def resolve_corpus(args) -> None:
                                          "choice": a.choice, "p": round(a.probabilities[a.choice], 3)})
     root = args.decisions or DECISIONS
     for book, rows in by_book.items():
-        file = path_for("nob", book, root)
+        file = path_for(args.lang, book, root)
         file.parent.mkdir(parents=True, exist_ok=True)
         old = {}
         if file.exists():
@@ -225,6 +234,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "out" / "eval" / "resolve-pilot.jsonl")
     parser.add_argument("--books", nargs="*", help="resolve these books (default: all in the corpus)")
     parser.add_argument("--gold-only", action="store_true", help="only the fields in the gold set")
+    parser.add_argument("--lang", choices=("nob", "nno"), default="nob", help="answer the texts the build modernises to this language")
     parser.add_argument("--decisions", type=Path, help="decisions folder (default decisions/)")
     args = parser.parse_args()
     if not args.pilot:
