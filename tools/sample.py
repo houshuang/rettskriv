@@ -24,7 +24,7 @@ def main() -> None:
     parser.add_argument("--name", required=True)
     parser.add_argument("--seed", default="rettskriv-eval")
     parser.add_argument("--per-book", type=int, default=4)
-    parser.add_argument("--min-words", type=int, default=40)
+    parser.add_argument("--min-words", type=int, default=1)
     parser.add_argument("--forms", type=Path, help="only paragraphs that change one of these old forms (one per line)")
     parser.add_argument("--as-built", action="store_true",
                         help="render as tools/build.py does: block labels, run-in verse and stored answers")
@@ -32,6 +32,8 @@ def main() -> None:
     args = parser.parse_args()
     forms = set(args.forms.read_text().split()) if args.forms else None
     OUT.mkdir(parents=True, exist_ok=True)
+    if (OUT / f"{args.name}.json").exists() or (OUT / f"{args.name}.md").exists():
+        raise SystemExit("sample name already exists; use a new name")
     rng = random.Random(args.seed)
     engines = {"nob": Engine("nob"), "nno": Engine("nno")}
     units, md = [], [f"# Acceptance sample {args.name}\n"]

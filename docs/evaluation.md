@@ -1,5 +1,9 @@
 # Evaluation
 
+The numeric results below describe commit `ce74a11`, not the subsequent robustness
+changes. They are model judgments on development and small external samples, not a
+human-adjudicated estimate or a semantic guarantee. See [robustness.md](robustness.md).
+
 ## Method
 
 Every round drew fresh random paragraphs (four per book, at least 40 words, never a
@@ -98,6 +102,11 @@ were looked up first (`prepare()`). One Opus reviewer, same brief.
   *gøre*, *gennem*, *åbne*, *Øjeblik*), because those forms were never audited and their
   rule chains are not trusted. This is the cost of "when in doubt, leave it".
 
+On this small external sample, no meaning errors were reported and coverage was lower.
+Zero errors in 907 changes has a one-sided 95% binomial upper error bound of about
+0.33%, even assuming independent observations and perfect judging. It does not
+establish equal safety on unseen authors or genres.
+
 On unseen text, then: about as safe, noticeably less complete. A survey and one audit
 round over the new text's forms closes most of the gap.
 
@@ -112,3 +121,21 @@ words nobody has judged. It exits 1 when a guarded count is worse than
 `tests/gold/baseline.json`; `--update-baseline` records an accepted state and `--list KIND`
 prints the words behind a count. New reviewed samples go in with `--build` (default source
 `out/eval`).
+
+## Engine and StrictEngine
+
+The robustness work of October 2026 (PR #1) made old weak pasts in -ede, plural presents
+and verbs with several lemmas wait for proof from the sentence (`weak_form`,
+`weak_clause`). Merged into the engine as the default, on the 3,025 reviewed paragraphs
+with stored decisions and labels, it left 1,407 approved changes as printed against
+862, to leave 655 bad changes in against 743 (85 fewer form errors, 3 fewer meaning
+errors). The decision model could not win the difference back: those forms stay as
+printed without a doubt for it to answer.
+
+So that grammar is `rettskriv.strict.StrictEngine`, which the dependency recovery and its
+tests use, and `Engine`, which builds the reading editions, keeps respelling those forms
+from their ending. `Engine` takes the rest of the robustness work: the stricter lexicon
+parser, name rows, abbreviated titles, the narrower trusted chains, and «lader» left to
+a decision (han lader Geværet: loads it). With those, the built output leaves 886
+approved changes as printed and 738 bad changes in.
+

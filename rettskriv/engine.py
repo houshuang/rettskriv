@@ -33,10 +33,11 @@ from .text import OPENERS, Token, apply_case, join, offset_map, tokenise
 TITLES = {
     "hr", "herr", "fru", "frue", "frøken", "frk", "jomfru", "madame", "monsieur", "kong", "dronning",
     "prins", "prinsesse", "hertug", "greve", "grev", "jarl", "baron", "sankt", "st", "pastor", "præst",
-    "prest", "provst", "prost", "biskop", "bisp", "doktor", "dr", "professor", "prof", "kaptajn", "kaptein",
-    "lieutenant", "løitnant", "løytnant", "general", "oberst", "major", "sogneprest", "sognepræst",
+    "prest", "provst", "prost", "biskop", "bisp", "doktor", "dr", "professor", "prof", "kaptajn", "kaptein", "kaptejn",
+    "lieutenant", "løitnant", "løjtnant", "løytnant", "general", "oberst", "major", "sogneprest", "sognepræst",
     "kapellan", "skipper", "kjøbmand", "kjøpmann", "lensmand", "lensmann", "fogd", "foged", "amtmand",
 }
+ABBREVIATED_TITLES = {"hr", "frk", "dr", "prof", "st"}
 SUBJECTS = {"jeg", "du", "han", "hun", "vi", "man", "der", "som", "hvo", "hvem", "hvilken", "og", "eller", "men"}
 OBJECTS = {"sig", "ham", "hende", "dem", "os", "mig", "dig", "eder", "det", "op", "ud", "ind", "ned", "af",
            "paa", "til", "frem", "hen", "bort", "over", "med", "ikke", "ei", "atter", "igjen", "nu", "da", "saa"}
@@ -100,9 +101,11 @@ def spelling_only(printed: str, out: str) -> bool:
     return False
 
 class Engine:
+    passive = False  # StrictEngine reads passive verb forms as their own tag
+
     def __init__(self, lang: str = "nob"):
         self.lang = lang
-        self.bank = Bank(lang)
+        self.bank = Bank(lang, passive=self.passive)
         self.lexicon = lexmod.load(lang)
         self.choices = lexmod.choices(lang)
         self.archaism = Archaism(lang)
@@ -272,10 +275,13 @@ class Engine:
             if key in ("prevout", "nextout") and self.neighbour_form(other) not in values:
                 return False
             if key in ("prevhas", "nexthas"):
-                if not self.bank.tags(self.neighbour_form(other)) & values:
+                tags = (self.bank.syntax_tags(self.neighbour_form(other)) if token.lower in {"at", "aa"} and "verb:inf" in values
+                        else self.bank.tags(self.neighbour_form(other)))
+                if not tags & values:
                     return False
             if key in ("prevtags", "nexttags"):
-                tags = self.bank.tags(self.neighbour_form(other)) - MINOR_TAGS
+                tags = (self.bank.syntax_tags(self.neighbour_form(other)) if token.lower in {"at", "aa"} and "verb:inf" in values
+                        else self.bank.tags(self.neighbour_form(other))) - MINOR_TAGS
                 if self.nouncaps and not other.capitalised:
                     tags -= {"subst"}
                 if not tags or not tags <= values:
@@ -603,6 +609,14 @@ class Engine:
             token.out = token.text
             token.reason = "literal"
             return True
+        # Abbreviated titles contain a sentence-looking period; do not respell
+        # the following name merely because sentence detection marked it initial.
+        if (token.capitalised and low not in TITLES and i >= 2
+                and tokens[i - 2].lower in ABBREVIATED_TITLES):
+            gap = tokens[i - 1].text
+            if re.fullmatch(r"\s*\.\s*", gap):
+                token.out, token.reason = token.text, "name"
+                return True
         if token.text == "I" and (prev := self.neighbours(tokens, i, words)[0]) is not None and self.is_name(prev):
             # Otto I, Christian I: a numeral after a name, not the pronoun
             token.out = token.text
@@ -778,7 +792,8 @@ class Engine:
         return modern
 
     def modernise(self, text: str, verse: bool = False, attribution: bool = False,
-                  decided: dict | None = None, run_in: bool = False, dialect: bool = False) -> Result:
+                  decided: dict | None = None, run_in: bool = False, dialect: bool = False,
+                  protected: list[tuple[int, int]] | None = None, *, resolver=None) -> Result:
         """attribution: a source line («Af Børnevennen», «(Af Maanedskriftet „Minerva“)»),
         whose capitals mid-line are names and titles: those stay as printed.
         decided: stored answers to doubts, offset -> (printed, engine output, choice, kind);
@@ -786,9 +801,19 @@ class Engine:
         run_in: verse printed as one paragraph, where a capital after a comma, colon or
         semicolon starts a line («Og Satan Hjertet klemmer, Veed Loven ingen Trøst»).
         dialect: a text spelling out a local dialect keeps its words; only aa as å and a
-        noun's lowered capital remain of the changes (Sau aa Lam: sau å lam, dæ stays)."""
+        noun's lowered capital remain of the changes (Sau aa Lam: sau å lam, dæ stays).
+        protected: character spans whose words stay as printed.
+        resolver: opt-in dependency recovery (rettskriv.dependency)."""
         self._attribution = attribution
+        spans = protected or []
+        for start, end in spans:
+            if not (0 <= start < end <= len(text)):
+                raise ValueError(f"invalid protected span: {(start, end)}")
         tokens = self.tokenise(text, verse=verse)
+        for token in tokens:
+            if token.word and any(token.start < end and token.start + len(token.text) > start
+                                  for start, end in spans):
+                token.out, token.reason = token.text, "protected"
         if run_in:
             previous = ""
             for t in tokens:
@@ -799,12 +824,14 @@ class Engine:
                 else:
                     previous += t.text
         words = [i for i, t in enumerate(tokens) if t.word]
-        pending = [i for i in words if not self.decide(tokens, i, words, second_pass=False)]
+        pending = [i for i in words if tokens[i].out is None and not self.decide(tokens, i, words, second_pass=False)]
         for i in pending:
             self.decide(tokens, i, words, second_pass=True)
         self.hyphen_parts(tokens)
+        if resolver is not None:
+            resolver.apply(self, tokens, verse=verse)
         for t in tokens:
-            answer = decided.get(t.start) if decided and t.word else None
+            answer = decided.get(t.start) if decided and t.word and t.reason != "protected" else None
             if answer and answer[0] == t.text and answer[1] == t.out:
                 # a chosen form takes the case the engine gives any modern form (Sag → sak)
                 chosen = answer[2] if answer[3] == "capital" else self.case(t, answer[2].lower())

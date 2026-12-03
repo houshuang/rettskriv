@@ -33,7 +33,7 @@ def version() -> dict:
     return {"commit": commit, "lexicon": digest.hexdigest()[:12]}
 
 
-def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled: bool = True) -> dict:
+def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled: bool = True, *, resolver=None) -> dict:
     data = corpus.load(book)
     default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
     found = labels.load(book) if labelled else {}
@@ -63,7 +63,8 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled:
             engine = engines[lang]
             stored = decisions.for_unit(answers[lang], item["id"], key, text)
             result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
-                                      decided=stored, run_in=run_in and not verse, dialect=dialect)
+                                      decided=stored, run_in=run_in and not verse, dialect=dialect,
+                                      resolver=resolver)
             for t in result.tokens:
                 if t.word:
                     stats["words"] += 1
@@ -95,12 +96,28 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=OUT, help="layer folder (default out/modern)")
     parser.add_argument("--no-decisions", action="store_true", help="ignore the stored answers in decisions/")
     parser.add_argument("--no-labels", action="store_true", help="ignore the block labels in labels/")
+    parser.add_argument("--dependency-models", type=Path,
+                        help="Opt in to dependency recovery with installed local Stanza models")
     args = parser.parse_args()
+    resolver = None
+    if args.dependency_models:
+        import torch
+        from rettskriv.dependency import DependencyResolver
+        torch.set_num_threads(4)
+        resolver = DependencyResolver(args.dependency_models)
     args.out.mkdir(parents=True, exist_ok=True)
-    engines = {"nob": Engine("nob"), "nno": Engine("nno")}
+    # dependency recovery was built and reviewed on StrictEngine's grammar
+    kind = Engine
+    if args.dependency_models:
+        from rettskriv.strict import StrictEngine as kind
+    engines = {"nob": kind("nob"), "nno": kind("nno")}
     total = Counter()
     for book in args.books or corpus.books():
-        layer = build(book, engines, decided=not args.no_decisions, labelled=not args.no_labels)
+        layer = build(book, engines, decided=not args.no_decisions, labelled=not args.no_labels, resolver=resolver)
+        if resolver is not None:
+            layer["version"]["dependency_recovery"] = True
+            if resolver.errors:
+                raise RuntimeError(f"Dependency parsing failed; refusing incomplete build: {resolver.errors}")
         with open(args.out / f"{book}.json", "w", encoding="utf-8") as handle:
             json.dump(layer, handle, ensure_ascii=False, indent=1)
         s = layer["stats"]
