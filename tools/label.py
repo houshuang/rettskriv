@@ -4,6 +4,9 @@ Dry run by default: prints the number of questions and the estimated cost. --exe
 asks a decision model (limbic.cerebellum.decide: cached, ledgered) and writes
 labels/<book>.jsonl, merged with what is there. Texts under three words are not asked:
 the build reads them with their piece.
+
+--dialect asks one more question of the labelled texts the build reads as nynorsk:
+a written norm, or a local dialect spelt as spoken (which then stays as printed).
 """
 from __future__ import annotations
 
@@ -26,6 +29,12 @@ LANG_Q = ("Which language is the text in? The books are Norwegian school readers
           "like af, efter, mig, capital nouns) is Dano-Norwegian, not another language.")
 KIND_Q = ("What kind of text is this, in a school reader? A paragraph may run several verse lines "
           "together; capitals after commas often mark them.")
+DIALECT_Q = ("This piece from a Norwegian school reader (1780–1930) is in landsmål or nynorsk. Is it written "
+             "in a norm, or does it spell out one local dialect as people there speak it? Old norms differ "
+             "from today's nynorsk (-a infinitives, hv-, aa, Aasen's forms like eg, ikkje, kva, og, det, "
+             "er, med): that alone is still a norm. Dialect writing shows spoken forms such as æ or e for "
+             "er, dæ or da for det, o or aa for og, inkje or ikj, mæ for med, æg or e for eg, dropped "
+             "letters marked with apostrophes (’o, sko’), dative forms like Dalom or Meddalingom.")
 
 
 def calls(books: list[str]) -> list[tuple]:
@@ -48,15 +57,43 @@ def calls(books: list[str]) -> list[tuple]:
     return out
 
 
+def dialect_calls(books: list[str], root: Path | None) -> list[tuple]:
+    """One question per piece the build reads as nynorsk: a dialect is a property of the
+    piece, and one short paragraph alone carries too few of its forms."""
+    out = []
+    for book in books:
+        data = corpus.load(book)
+        found = labels.load(book, root)
+        default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
+        plans = labels.book_plan(data, found, default)
+        for item in data["items"]:
+            if item.get("kind") != "piece":
+                continue
+            rows, texts = [], []
+            for path, text, _ in corpus.units(item):
+                key = "/".join(str(p) for p in path)
+                row = labels.for_unit(found, item["id"], key, text)
+                if row and plans.get((item["id"], key), (None,))[0] == "nno":
+                    rows.append(row)
+                    texts.append(text)
+            if not rows or all("dialect" in r for r in rows):
+                continue
+            body = "\n".join(texts)
+            state = f"Piece: {(item.get('title') or '')[:120]}\nText:\n{body[:LIMIT]}"
+            out.append((f"dialect:{book}:{item['id']}:{text_hash(body)}", state, {"book": book, "rows": rows}))
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--books", nargs="*")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--max-usd", type=float, default=5.0)
     parser.add_argument("--labels", type=Path, help="write here instead of labels/")
+    parser.add_argument("--dialect", action="store_true", help="ask nynorsk pieces whether they are dialect")
     args = parser.parse_args()
     books = args.books or corpus.books()
-    todo = calls(books)
+    todo = dialect_calls(books, args.labels) if args.dialect else calls(books)
     est = sum(len(s) / 3.0 + 350 for _, s, _ in todo) * 0.10 / 1e6
     print(f"{len(todo)} questions in {len(books)} books, about ${est:.2f}")
     if not args.execute:
@@ -64,7 +101,8 @@ def main() -> None:
     if est > args.max_usd:
         sys.exit(f"estimate ${est:.2f} is over --max-usd {args.max_usd}")
     from limbic.cerebellum.decide import DecisionError, Question, decide
-    questions = [Question("lang", LANG_Q, labels.LANGUAGES), Question("kind", KIND_Q, labels.KINDS)]
+    questions = ([Question("dialect", DIALECT_Q, labels.DIALECTS)] if args.dialect else
+                 [Question("lang", LANG_Q, labels.LANGUAGES), Question("kind", KIND_Q, labels.KINDS)])
 
     def one(call):
         key, state, row = call
@@ -80,15 +118,22 @@ def main() -> None:
                 failed += 1
                 continue
             spent += dec.cost_usd
+            book = row.pop("book")
+            if args.dialect:
+                d = dec.answers["dialect"]
+                by_book[book] += [{**r, "dialect": d.choice, "dialect_p": round(d.probabilities[d.choice], 3)}
+                                  for r in row["rows"]]
+                continue
             lang, kind = dec.answers["lang"], dec.answers["kind"]
-            by_book[row.pop("book")].append({**row, "lang": lang.choice, "lang_p": round(lang.probabilities[lang.choice], 3),
-                                             "kind": kind.choice, "kind_p": round(kind.probabilities[kind.choice], 3)})
+            by_book[book].append({**row, "lang": lang.choice, "lang_p": round(lang.probabilities[lang.choice], 3),
+                                  "kind": kind.choice, "kind_p": round(kind.probabilities[kind.choice], 3)})
     for book, rows in by_book.items():
         file = labels.path_for(book, args.labels)
         file.parent.mkdir(parents=True, exist_ok=True)
         old = labels.load(book, args.labels)
         for r in rows:
-            old[(r["piece"], r["path"], r["hash"])] = r
+            k = (r["piece"], r["path"], r["hash"])
+            old[k] = {**old.get(k, {}), **r}
         with open(file, "w", encoding="utf-8") as handle:
             for k in sorted(old):
                 handle.write(json.dumps(old[k], ensure_ascii=False) + "\n")

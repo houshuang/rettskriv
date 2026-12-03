@@ -91,6 +91,14 @@ class Result:
         return self._map(offset)
 
 
+
+def spelling_only(printed: str, out: str) -> bool:
+    """out differs from printed only by aa written å and a lowered first letter."""
+    for base in (printed, printed.replace("AA", "Å").replace("Aa", "Å").replace("aa", "å")):
+        if out == base or (out[1:] == base[1:] and out[:1] == base[:1].lower()):
+            return True
+    return False
+
 class Engine:
     def __init__(self, lang: str = "nob"):
         self.lang = lang
@@ -770,13 +778,15 @@ class Engine:
         return modern
 
     def modernise(self, text: str, verse: bool = False, attribution: bool = False,
-                  decided: dict | None = None, run_in: bool = False) -> Result:
+                  decided: dict | None = None, run_in: bool = False, dialect: bool = False) -> Result:
         """attribution: a source line («Af Børnevennen», «(Af Maanedskriftet „Minerva“)»),
         whose capitals mid-line are names and titles: those stay as printed.
         decided: stored answers to doubts, offset -> (printed, engine output, choice, kind);
         one applies only while the word and the engine's output are still what it answered.
         run_in: verse printed as one paragraph, where a capital after a comma, colon or
-        semicolon starts a line («Og Satan Hjertet klemmer, Veed Loven ingen Trøst»)."""
+        semicolon starts a line («Og Satan Hjertet klemmer, Veed Loven ingen Trøst»).
+        dialect: a text spelling out a local dialect keeps its words; only aa as å and a
+        noun's lowered capital remain of the changes (Sau aa Lam: sau å lam, dæ stays)."""
         self._attribution = attribution
         tokens = self.tokenise(text, verse=verse)
         if run_in:
@@ -799,6 +809,10 @@ class Engine:
                 # a chosen form takes the case the engine gives any modern form (Sag → sak)
                 chosen = answer[2] if answer[3] == "capital" else self.case(t, answer[2].lower())
                 t.out, t.reason = chosen, f"decision:{answer[3]}"
+        if dialect:
+            for t in tokens:
+                if t.word and t.out != t.text and not spelling_only(t.text, t.out):
+                    t.out, t.reason = t.text, "dialect"
         result = Result(join(tokens), tokens)
         result._map = offset_map(tokens)
         for t in tokens:

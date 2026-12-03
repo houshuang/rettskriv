@@ -124,7 +124,9 @@ Two optional stored layers sit on top, both made once by a decision model and ke
 a hash of the text, so a changed text loses them. **Labels** (`labels/<book>.jsonl`,
 `tools/label.py`) give each text its language and kind: text that is not Norwegian,
 reading drills and quoted language examples stay as printed, and verse run into a
-paragraph keeps its line capitals. **Decisions** (`decisions/<lang>/<book>.jsonl`,
+paragraph keeps its line capitals. Nynorsk pieces that spell out a local dialect
+(`tools/label.py --dialect`, one question per piece) keep their words and take only å
+for aa and lowered noun capitals. **Decisions** (`decisions/<lang>/<book>.jsonl`,
 `tools/resolve.py`) answer the doubts the engine flags for one occurrence (which verb
 form an old ending stands for, which of two readings a form has). `lexicon/<norm>/choices.tsv`
 adds readings the lexicon alone does not offer (landsmål *aa*: å, og or på). Bokmål

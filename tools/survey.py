@@ -50,14 +50,14 @@ def main() -> None:
                 continue
             for path, text, verse in corpus.units(item):
                 key = "/".join(str(p) for p in path)
-                lang, run_in = plans[(item["id"], key)]
+                lang, run_in, dialect = plans[(item["id"], key)]
                 languages[(book, lang or "left")] += 1
                 if lang not in engines:
                     continue
                 engine = engines[lang]
                 result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
                                           decided=decisions.for_unit(answers[lang], item["id"], key, text),
-                                          run_in=run_in and not verse)
+                                          run_in=run_in and not verse, dialect=dialect)
                 flags[lang].update(result.flags)
                 for t in result.tokens:
                     if not t.word:

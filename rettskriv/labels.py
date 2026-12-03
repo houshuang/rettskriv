@@ -36,8 +36,12 @@ KINDS = {
     "table": "numbers and measures in a list or sum, a timetable, an index or table of contents",
     "heading": "only a title or heading",
 }
+DIALECTS = {
+    "norm": "landsmål or nynorsk in a written norm (Aasen's, Hægstad's or an official one), even with some local forms",
+    "dialect": "a local dialect spelt as it is spoken (Surnadal, Jæren, Setesdal, Valdres…), not a written norm",
+}
 NORWEGIAN = {"norwegian": "nob", "nynorsk": "nno"}
-LANG_P, KIND_P = 0.8, 0.8
+LANG_P, KIND_P, DIALECT_P = 0.8, 0.8, 0.8
 
 
 def path_for(book: str, root: Path | None = None) -> Path:
@@ -65,23 +69,25 @@ KNOWN_BOOKS = {"dansk-norsk", "landsmaal"}
 AS_PRINTED = {"drill", "examples"}
 
 
-def plan(book_language: str | None, piece_lang: str, label: dict | None) -> tuple[str | None, bool]:
-    """How to treat one text: (engine language or None to leave it as printed, run_in).
+def plan(book_language: str | None, piece_lang: str, label: dict | None) -> tuple[str | None, bool, bool]:
+    """How to treat one text: (engine language or None to leave it as printed, run_in, dialect).
 
     A confident label decides. Without one, a book catalogued as Dano-Norwegian or
     landsmål uses the piece's detected language, as before labels; a Sami, Finnish or
     bilingual book leaves the text as printed. Drills and language examples stay as
-    printed; verse labelled in a paragraph is read as run-in lines."""
+    printed. Nynorsk written as a local dialect keeps its words and takes only today's
+    letters and capitals (dialect). Verse labelled in a paragraph is read as run-in lines."""
     if label and label["kind_p"] >= KIND_P and label["kind"] in AS_PRINTED:
-        return None, False
+        return None, False, False
     if label and label["lang_p"] >= LANG_P:
         lang = NORWEGIAN.get(label["lang"])
     else:
         lang = piece_lang if (book_language or "dansk-norsk") in KNOWN_BOOKS else None
-    return lang, kind(label) == "verse"
+    dialect = lang == "nno" and bool(label) and label.get("dialect") == "dialect" and label["dialect_p"] >= DIALECT_P
+    return lang, kind(label) == "verse", dialect
 
 
-def book_plan(data: dict, found: dict, default: str) -> dict[tuple[str, str], tuple[str | None, bool]]:
+def book_plan(data: dict, found: dict, default: str) -> dict[tuple[str, str], tuple[str | None, bool, bool]]:
     """plan() for every text of a book's pieces, keyed by (piece id, path)."""
     from . import corpus
     book_language = data["book"].get("language")

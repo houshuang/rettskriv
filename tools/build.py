@@ -54,7 +54,7 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled:
         fields, used = {}, Counter()
         for path, text, verse in corpus.units(item):
             key = "/".join(str(p) for p in path)
-            lang, run_in = plans[(item["id"], key)]
+            lang, run_in, dialect = plans[(item["id"], key)]
             stats["labels matched"] += labels.for_unit(found, item["id"], key, text) is not None
             if lang not in engines:
                 stats["units left"] += 1
@@ -63,7 +63,7 @@ def build(book: str, engines: dict[str, Engine], decided: bool = True, labelled:
             engine = engines[lang]
             stored = decisions.for_unit(answers[lang], item["id"], key, text)
             result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
-                                      decided=stored, run_in=run_in and not verse)
+                                      decided=stored, run_in=run_in and not verse, dialect=dialect)
             for t in result.tokens:
                 if t.word:
                     stats["words"] += 1

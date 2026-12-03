@@ -155,9 +155,9 @@ def run(units: list[dict], decided: bool = False, labelled: bool = False) -> tup
             same = bool(item) and any(p == path and text == unit["original"] for p, text, _ in corpus.units(item))
             attribution = same and corpus.attribution(item, path)
             stored = decisions.for_unit(answers[unit["lang"]], unit["piece"], unit["path"], unit["original"])
-            lang, run_in = unit["lang"], False
+            lang, run_in, dialect = unit["lang"], False, False
             if labelled:
-                lang, run_in = labels.plan(data["book"].get("language"), unit["lang"],
+                lang, run_in, dialect = labels.plan(data["book"].get("language"), unit["lang"],
                                            labels.for_unit(found, unit["piece"], unit["path"], unit["original"]))
             if lang not in engines:
                 counts["units left"] += 1
@@ -167,7 +167,7 @@ def run(units: list[dict], decided: bool = False, labelled: bool = False) -> tup
                     t.out, t.reason = t.text, "left"
             else:
                 result = engines[lang].modernise(unit["original"], verse=verse, attribution=attribution,
-                                                 decided=stored, run_in=run_in and not verse)
+                                                 decided=stored, run_in=run_in and not verse, dialect=dialect)
             now = {t.start: t for t in result.tokens if t.word}
             flagged = {d["at"]: d for d in doubts(engines[lang], result.tokens)}
             for d in flagged.values():

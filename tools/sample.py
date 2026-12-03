@@ -60,21 +60,21 @@ def main() -> None:
                 continue
             detected = corpus.detect(" ".join(t for _, t, _ in corpus.units(item)), default)
             for path, text, verse in corpus.units(item):
-                lang, run_in = plans[(item["id"], "/".join(map(str, path)))] if plans else (detected, False)
+                lang, run_in, dialect = plans[(item["id"], "/".join(map(str, path)))] if plans else (detected, False, False)
                 if lang not in engines:
                     continue
                 if path[0] == "blocks" and len(text.split()) >= args.min_words:
-                    candidates.append((item, path, text, verse, lang, run_in))
+                    candidates.append((item, path, text, verse, lang, run_in, dialect))
         if forms is not None:
             hits = []
             for candidate in candidates:
-                item, path, text, verse, lang, run_in = candidate
-                result = render(engines[lang], answers.get(lang, {}), item, path, text, verse, run_in)
+                item, path, text, verse, lang, run_in, dialect = candidate
+                result = render(engines[lang], answers.get(lang, {}), item, path, text, verse, run_in, dialect)
                 if any(t.word and t.out != t.text and t.lower in forms for t in result.tokens):
                     hits.append(candidate)
             candidates = hits
-        for item, path, text, verse, lang, run_in in rng.sample(candidates, min(args.per_book, len(candidates))):
-            result = render(engines[lang], answers.get(lang, {}), item, path, text, verse, run_in)
+        for item, path, text, verse, lang, run_in, dialect in rng.sample(candidates, min(args.per_book, len(candidates))):
+            result = render(engines[lang], answers.get(lang, {}), item, path, text, verse, run_in, dialect)
             changes = []
             marked = []
             for t in result.tokens:
@@ -97,10 +97,10 @@ def main() -> None:
     print(f"{len(units)} paragraphs, {words} words, {change_id} changes -> {OUT / args.name}.md")
 
 
-def render(engine, answers: dict, item: dict, path: tuple, text: str, verse: bool, run_in: bool):
+def render(engine, answers: dict, item: dict, path: tuple, text: str, verse: bool, run_in: bool, dialect: bool = False):
     stored = decisions.for_unit(answers, item["id"], "/".join(map(str, path)), text) if answers else None
     return engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
-                            decided=stored, run_in=run_in and not verse)
+                            decided=stored, run_in=run_in and not verse, dialect=dialect)
 
 
 if __name__ == "__main__":

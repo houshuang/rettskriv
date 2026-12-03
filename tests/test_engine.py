@@ -202,13 +202,24 @@ class Labels(unittest.TestCase):
     def test_plan(self):
         from rettskriv.labels import plan
         sure = lambda lang, kind: {"lang": lang, "lang_p": 0.95, "kind": kind, "kind_p": 0.95}
-        self.assertEqual(plan("dansk-norsk", "nob", None), ("nob", False))
-        self.assertEqual(plan("norsk-samisk", "nob", None), (None, False))
-        self.assertEqual(plan("norsk-samisk", "nob", sure("norwegian", "prose")), ("nob", False))
-        self.assertEqual(plan("dansk-norsk", "nob", sure("sami", "prose")), (None, False))
-        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "drill")), (None, False))
-        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "verse")), ("nob", True))
-        self.assertEqual(plan("landsmaal", "nno", sure("nynorsk", "prose")), ("nno", False))
+        self.assertEqual(plan("dansk-norsk", "nob", None), ("nob", False, False))
+        self.assertEqual(plan("norsk-samisk", "nob", None), (None, False, False))
+        self.assertEqual(plan("norsk-samisk", "nob", sure("norwegian", "prose")), ("nob", False, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("sami", "prose")), (None, False, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "drill")), (None, False, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "verse")), ("nob", True, False))
+        self.assertEqual(plan("landsmaal", "nno", sure("nynorsk", "prose")), ("nno", False, False))
+        dialect = {**sure("nynorsk", "prose"), "dialect": "dialect", "dialect_p": 0.9}
+        self.assertEqual(plan("landsmaal", "nno", dialect), ("nno", False, True))
+        self.assertEqual(plan("dansk-norsk", "nob", {**dialect, "lang": "norwegian"}), ("nob", False, False))
+
+    def test_dialect_keeps_words(self):
+        from rettskriv.engine import spelling_only
+        self.assertTrue(spelling_only("staar", "står"))
+        self.assertTrue(spelling_only("Sau", "sau"))
+        self.assertTrue(spelling_only("Aakeren", "åkeren"))
+        self.assertFalse(spelling_only("væl", "vel"))
+        self.assertFalse(spelling_only("huldri", "huldra"))
 
 
 class Nynorsk(unittest.TestCase):

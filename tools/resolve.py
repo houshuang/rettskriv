@@ -160,8 +160,8 @@ def corpus_calls(books: list[str], kinds: set[str], only: set | None, lang: str 
                 key_path = "/".join(map(str, path))
                 if only is not None and (book, item["id"], key_path) not in only:
                     continue
-                planned, run_in = plans[(item["id"], key_path)]
-                if planned != lang:
+                planned, run_in, dialect = plans[(item["id"], key_path)]
+                if planned != lang or dialect:
                     continue
                 result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
                                           run_in=run_in and not verse)
