@@ -29,6 +29,8 @@ LANG_Q = ("Which language is the text in? The books are Norwegian school readers
           "like af, efter, mig, capital nouns) is Dano-Norwegian, not another language.")
 KIND_Q = ("What kind of text is this, in a school reader? A paragraph may run several verse lines "
           "together; capitals after commas often mark them.")
+LESSON_Q = ("Is this piece from a Norwegian school reader (1780–1930) a text to read, or a lesson in "
+            "letters, sounds, spelling or grammar whose words are chosen to show a letter, sound or form?")
 DIALECT_Q = ("This piece from a Norwegian school reader (1780–1930) is in landsmål or nynorsk. Is it written "
              "in a norm, or does it spell out one local dialect as people there speak it? Old norms differ "
              "from today's nynorsk (-a infinitives, hv-, aa, Aasen's forms like eg, ikkje, kva, og, det, "
@@ -84,6 +86,29 @@ def dialect_calls(books: list[str], root: Path | None) -> list[tuple]:
     return out
 
 
+def lesson_calls(books: list[str], root: Path | None) -> list[tuple]:
+    """One question per piece with labelled texts the build would modernise."""
+    out = []
+    for book in books:
+        data = corpus.load(book)
+        found = labels.load(book, root)
+        for item in data["items"]:
+            if item.get("kind") != "piece":
+                continue
+            rows, texts = [], []
+            for path, text, _ in corpus.units(item):
+                row = labels.for_unit(found, item["id"], "/".join(str(p) for p in path), text)
+                if row:
+                    rows.append(row)
+                texts.append(text)
+            if not rows or all("lesson" in r for r in rows):
+                continue
+            body = "\n".join(texts)
+            state = f"Piece: {(item.get('title') or '')[:120]}\nText:\n{body[:LIMIT]}"
+            out.append((f"lesson:{book}:{item['id']}:{text_hash(body)}", state, {"book": book, "rows": rows}))
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--books", nargs="*")
@@ -91,9 +116,11 @@ def main() -> None:
     parser.add_argument("--max-usd", type=float, default=5.0)
     parser.add_argument("--labels", type=Path, help="write here instead of labels/")
     parser.add_argument("--dialect", action="store_true", help="ask nynorsk pieces whether they are dialect")
+    parser.add_argument("--lesson", action="store_true", help="ask every piece whether it is a spelling or grammar lesson")
     args = parser.parse_args()
     books = args.books or corpus.books()
-    todo = dialect_calls(books, args.labels) if args.dialect else calls(books)
+    todo = (dialect_calls(books, args.labels) if args.dialect else
+            lesson_calls(books, args.labels) if args.lesson else calls(books))
     est = sum(len(s) / 3.0 + 350 for _, s, _ in todo) * 0.10 / 1e6
     print(f"{len(todo)} questions in {len(books)} books, about ${est:.2f}")
     if not args.execute:
@@ -102,6 +129,7 @@ def main() -> None:
         sys.exit(f"estimate ${est:.2f} is over --max-usd {args.max_usd}")
     from limbic.cerebellum.decide import DecisionError, Question, decide
     questions = ([Question("dialect", DIALECT_Q, labels.DIALECTS)] if args.dialect else
+                 [Question("lesson", LESSON_Q, labels.LESSONS)] if args.lesson else
                  [Question("lang", LANG_Q, labels.LANGUAGES), Question("kind", KIND_Q, labels.KINDS)])
 
     def one(call):
@@ -119,9 +147,10 @@ def main() -> None:
                 continue
             spent += dec.cost_usd
             book = row.pop("book")
-            if args.dialect:
-                d = dec.answers["dialect"]
-                by_book[book] += [{**r, "dialect": d.choice, "dialect_p": round(d.probabilities[d.choice], 3)}
+            if args.dialect or args.lesson:
+                name = "dialect" if args.dialect else "lesson"
+                d = dec.answers[name]
+                by_book[book] += [{**r, name: d.choice, f"{name}_p": round(d.probabilities[d.choice], 3)}
                                   for r in row["rows"]]
                 continue
             lang, kind = dec.answers["lang"], dec.answers["kind"]

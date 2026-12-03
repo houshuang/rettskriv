@@ -40,8 +40,13 @@ DIALECTS = {
     "norm": "landsmål or nynorsk in a written norm (Aasen's, Hægstad's or an official one), even with some local forms",
     "dialect": "a local dialect spelt as it is spoken (Surnadal, Jæren, Setesdal, Valdres…), not a written norm",
 }
+LESSONS = {
+    "reading": "texts to read: stories, poems, facts, prayers, dialogues, however simple",
+    "lesson": "teaches letters, sounds, spelling or grammar: letter lists, syllables, words or sentences "
+              "chosen to show a letter, a sound or a form, rules with their examples",
+}
 NORWEGIAN = {"norwegian": "nob", "nynorsk": "nno"}
-LANG_P, KIND_P, DIALECT_P = 0.8, 0.8, 0.8
+LANG_P, KIND_P, DIALECT_P, LESSON_P = 0.8, 0.8, 0.8, 0.8
 
 
 def path_for(book: str, root: Path | None = None) -> Path:
@@ -87,6 +92,12 @@ def plan(book_language: str | None, piece_lang: str, label: dict | None) -> tupl
     return lang, kind(label) == "verse", dialect
 
 
+def lesson(label: dict | None) -> bool:
+    """A piece that teaches letters, sounds or spelling: its unlabelled short texts (a
+    word pair, a letter row) are the lesson's examples and stay as printed."""
+    return bool(label) and label.get("lesson") == "lesson" and label["lesson_p"] >= LESSON_P
+
+
 def book_plan(data: dict, found: dict, default: str) -> dict[tuple[str, str], tuple[str | None, bool, bool]]:
     """plan() for every text of a book's pieces, keyed by (piece id, path)."""
     from . import corpus
@@ -96,9 +107,13 @@ def book_plan(data: dict, found: dict, default: str) -> dict[tuple[str, str], tu
         if item.get("kind") != "piece":
             continue
         piece_lang = corpus.detect(" ".join(text for _, text, _ in corpus.units(item)), default)
-        for path, text, _ in corpus.units(item):
-            key = "/".join(str(p) for p in path)
-            plans[(item["id"], key)] = plan(book_language, piece_lang, for_unit(found, item["id"], key, text))
+        units = [("/".join(str(p) for p in path), text) for path, text, _ in corpus.units(item)]
+        rows = {key: for_unit(found, item["id"], key, text) for key, text in units}
+        taught = any(lesson(r) for r in rows.values())
+        for key, _ in units:
+            # a text too short to label (Fader, Fædre;) goes with its lesson; a labelled one
+            # follows its own label, since a grammar's explanations are prose to modernise
+            plans[(item["id"], key)] = (None, False, False) if taught and rows[key] is None else plan(book_language, piece_lang, rows[key])
     return plans
 
 
