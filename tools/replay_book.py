@@ -23,7 +23,11 @@ def main():
     from rettskriv import corpus
     from rettskriv.engine import Engine
     data = corpus.load(args.book)
-    engines = {lang: Engine(lang) for lang in ('nob', 'nno')}
+    # dependency recovery was built and reviewed on StrictEngine's grammar
+    kind = Engine
+    if args.dependency_models:
+        from rettskriv.strict import StrictEngine as kind
+    engines = {lang: kind(lang) for lang in ('nob', 'nno')}
     resolver = None
     if args.dependency_models:
         from rettskriv.dependency import DependencyResolver

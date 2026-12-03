@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import unittest
 
-from rettskriv import book_engine
+from rettskriv.strict import book_engine
 
 
 @unittest.skipUnless(os.environ.get('RETTSKRIV_DEPENDENCY_MODELS'), 'explicit local Stanza models required')

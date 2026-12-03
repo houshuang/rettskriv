@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from rettskriv import book_engine
+from rettskriv.strict import book_engine
 from rettskriv.dependency import DependencyResolver, Node, agreement, independent_finite, inverted_motion_frame
 from rettskriv.historical_verbs import candidates, infinitives, identities, VerbIdentity
 

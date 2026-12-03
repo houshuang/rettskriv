@@ -50,20 +50,47 @@ def tokenise(text: str, verse: bool = False) -> list[Token]:
     return tokens
 
 
+# a list marker opening a text, a line or a sentence: 1) a) ¹) (3)
+MARKER = r"\s*[(\[]?(?:\d{1,3}|[a-zA-Z]|[¹²³⁴⁵⁶⁷⁸⁹⁰]+)[)\]]\s*$"
+ITEM_START = re.compile(r"^" + MARKER)
+ITEM_AFTER = re.compile(r"(?:\n|[.!?:]\s+)" + MARKER)
+
+
 def mark_initial(tokens: list[Token], verse: bool) -> None:
-    before = ""
-    for token in tokens:
+    before, prefix = "", ""
+    for index, token in enumerate(tokens):
         if not token.word:
             before += token.text
+            prefix += token.text
             continue
         gap = before
         stripped = before.rstrip(OPENERS)
+        item = ITEM_START.match(prefix) or ITEM_AFTER.search(prefix[-30:])
         token.initial = (
             not stripped.strip()
-            or bool(SENTENCE_END.search(stripped))
+            or (bool(SENTENCE_END.search(stripped)) and abbreviation(tokens, index) != "that is")
             or (verse and "\n" in gap)
+            or bool(item)
         )
+        prefix += token.text
+        if token.initial and not (verse and "\n" in gap) and abbreviation(tokens, index) == "unit":
+            token.meta["after_unit"] = True  # the engine decides: a noun continues the sentence
         before = token.text
+
+
+# measures written short after a number; Mil, Aar, Fod are words and can end a sentence
+UNITS = {"al", "pd", "td", "tdr", "rd", "rdl", "rbd", "skp", "sk", "sp", "spd", "ß", "kg", "gr", "ctr", "kr", "km", "cm", "mm"}
+
+
+def abbreviation(tokens: list[Token], index: int) -> str:
+    """What the stop before tokens[index] may close besides a sentence: "that is" (ɔ:),
+    "unit" (a measure after a number: 16 Al. Uldtøi, though 500,000 Spd. Dette kan ends
+    one), or ""."""
+    text = "".join(t.text for t in tokens[max(0, index - 6):index])
+    if re.search(r"(?<!\w)ɔ\s*:\s*$", text):
+        return "that is"
+    unit = re.search(r"\d\s*(?:[½¼¾]\s*)?([A-Za-zß]{1,4})\.\s*$", text)
+    return "unit" if unit and unit.group(1).lower() in UNITS else ""
 
 
 def apply_case(model: str, target: str, keep_capital: bool) -> str:

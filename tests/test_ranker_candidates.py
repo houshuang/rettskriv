@@ -1,5 +1,5 @@
 import unittest
-from rettskriv import book_engine
+from rettskriv.strict import book_engine
 from tools.ranker_candidates import propose
 from tools.context_ranker import keyed_packet,decode_keyed,apply
 

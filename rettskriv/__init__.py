@@ -17,16 +17,20 @@ __all__ = ["Engine", "Result", "engine", "book_engine", "modernise", "modernise_
 
 
 @lru_cache(maxsize=None)
-def _resources(lang: str = "nob") -> Engine:
+def _resources(lang: str = "nob", strict: bool = False) -> Engine:
     """A shared engine for "nob" (riksmål/Dano-Norwegian -> bokmål) or "nno"
-    (landsmål -> nynorsk). Loading takes a few seconds the first time."""
+    (landsmål -> nynorsk). Loading takes a few seconds the first time.
+    strict: rettskriv.strict.StrictEngine instead of Engine."""
+    if strict:
+        from .strict import StrictEngine
+        return StrictEngine(lang)
     return Engine(lang)
 
 
-def engine(lang: str = "nob") -> Engine:
+def engine(lang: str = "nob", strict: bool = False) -> Engine:
     """Return isolated book state sharing the read-only linguistic resources."""
     from copy import copy
-    eng = copy(_resources(lang))
+    eng = copy(_resources(lang, strict))
     eng.names = set()
     eng.nouncaps = False
     eng.year = None
@@ -35,9 +39,9 @@ def engine(lang: str = "nob") -> Engine:
 
 
 def book_engine(texts: list[str], lang: str = "nob", *, year: int | None = None,
-                nouncaps: bool | None = None) -> Engine:
+                nouncaps: bool | None = None, strict: bool = False) -> Engine:
     """Analyse book context once; reuse this engine for its paragraphs."""
-    eng = engine(lang)
+    eng = engine(lang, strict)
     eng.learn_book(texts)
     eng.year = year
     if nouncaps is not None:
@@ -53,6 +57,7 @@ def modernise(
     year: int | None = None,
     nouncaps: bool | None = None,
     protected: list[tuple[int, int]] | None = None,
+    strict: bool = False,
 ) -> str:
     """The modern spelling of `text`.
 
@@ -63,7 +68,7 @@ def modernise(
     Dano-Norwegian before 1907 does). `year` is the printing year, used by a few lexicon
     rows. `verse` keeps line breaks.
     """
-    return modernise_result(text, lang, verse, context, year, nouncaps, protected).text
+    return modernise_result(text, lang, verse, context, year, nouncaps, protected, strict).text
 
 
 def modernise_result(
@@ -74,10 +79,11 @@ def modernise_result(
     year: int | None = None,
     nouncaps: bool | None = None,
     protected: list[tuple[int, int]] | None = None,
+    strict: bool = False,
 ) -> Result:
     """Like modernise(), but returns the Result: .text, and .changes, a list of
     {"at": offset in the printed text, "from", "to", "why": the deciding step}."""
-    eng = book_engine(context if context is not None else [text], lang, year=year, nouncaps=nouncaps)
+    eng = book_engine(context if context is not None else [text], lang, year=year, nouncaps=nouncaps, strict=strict)
     return eng.modernise(text, verse=verse, protected=protected)
 
 

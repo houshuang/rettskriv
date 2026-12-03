@@ -28,7 +28,7 @@ from . import lexicon as lexmod
 from .archaism import Archaism
 from .bank import Bank
 from .rules import NEEDS, OBLIGATORY, candidates
-from .text import Token, apply_case, join, offset_map, tokenise
+from .text import OPENERS, Token, apply_case, join, offset_map, tokenise
 
 TITLES = {
     "hr", "herr", "fru", "frue", "frøken", "frk", "jomfru", "madame", "monsieur", "kong", "dronning",
@@ -51,6 +51,12 @@ PRONOUN_OBJECTS = {"sig", "ham", "hende", "dem", "os", "mig", "dig", "eder", "je
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME_SHARE = 0.5
+NAME_NOTE = re.compile(r"\bname", re.I)
+PRINTED_NOTE = re.compile(r"^as printed\b", re.I)  # kept with aa too: the å form reads as another word today
+# kept spellings whose capital usually means God or Scripture (den himmelske Faders, i Bibelen)
+SACRED_KEPT = {"faderen", "faders", "faderens", "sønnen", "sønnens", "herres", "frelsers",
+               "bibelen", "bibelens", "skriften", "skriftens", "almægtige"}
+PARTICLES = {"prep", "adv", "konj", "sbu", "interj"}
 PATRONYMIC = ("søn", "sen", "son", "datter", "dotter", "døtter")
 ROMAN = re.compile(r"[IVXLCDM]+")
 BREAK = re.compile(r"[,.;:!?()«»\"“”—–\-\d]")
@@ -65,8 +71,14 @@ MINOR_TAGS = frozenset({"symb", "fork", "interj"})
 FIRST_NAMES_IN_S = {"mogens", "hans", "klaus", "claus", "nils", "niels", "lars", "mons", "jens", "anders",
                     "vincents", "markus", "magnus", "thomas", "tomas", "andreas", "jonas", "elias", "mathias",
                     "matias", "tobias", "nikolaus", "paulus", "petrus", "julius", "ambrosius", "erasmus"}
+BIBLE_BOOKS = {"Mos", "Jos", "Dom", "Sam", "Kong", "Kg", "Krøn", "Esr", "Neh", "Est", "Job", "Ps", "Psalm",
+               "Ordspr", "Præd", "Pred", "Es", "Esai", "Jer", "Ez", "Ezech", "Dan", "Hos", "Joel", "Am", "Mik",
+               "Hab", "Zach", "Sak", "Mal", "Tob", "Sir", "Visd", "Makk", "Matth", "Matt", "Mat", "Mark", "Marc",
+               "Luk", "Luc", "Joh", "Ap", "Apg", "Rom", "Kor", "Cor", "Gal", "Ef", "Eph", "Fil", "Phil", "Kol",
+               "Col", "Thess", "Tess", "Tim", "Tit", "Hebr", "Ebr", "Jak", "Pet", "Petr", "Jud", "Aab", "Åp"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
-                "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens"}
+                "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
+                "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige"}  # den Høiestes Kraft: God
 
 
 @dataclass
@@ -80,19 +92,32 @@ class Result:
         return self._map(offset)
 
 
+
+def spelling_only(printed: str, out: str) -> bool:
+    """out differs from printed only by aa written å and a lowered first letter."""
+    for base in (printed, printed.replace("AA", "Å").replace("Aa", "Å").replace("aa", "å")):
+        if out == base or (out[1:] == base[1:] and out[:1] == base[:1].lower()):
+            return True
+    return False
+
 class Engine:
+    passive = False  # StrictEngine reads passive verb forms as their own tag
+
     def __init__(self, lang: str = "nob"):
         self.lang = lang
-        self.bank = Bank(lang)
+        self.bank = Bank(lang, passive=self.passive)
         self.lexicon = lexmod.load(lang)
+        self.choices = lexmod.choices(lang)
         self.archaism = Archaism(lang)
         self.names: set[str] = set()
+        self.lowered: set[str] = set()
         self.nouncaps = False
         self.year: int | None = None
         trusted = ROOT / "data" / "trusted-chains.json"
         self.trusted = set(json.loads(trusted.read_text()).get(lang, [])) if trusted.exists() else set()
         self.obligatory = {r.name for r in OBLIGATORY[lang]}
         self._cand: dict[str, tuple[str, tuple[str, ...]] | str] = {}
+        self._attribution = False
 
     # -- book-level context -------------------------------------------------
 
@@ -100,9 +125,12 @@ class Engine:
         """Book-level context: whether nouns are capitalised, and which capitalised
         forms occur in a name context anywhere in the book (those are protected)."""
         self.names = set()
+        self.lowered = set()
         capital = lower = 0
         for text in texts:
-            for token in tokenise(text):
+            for token in self.tokenise(text):
+                if token.word and not token.capitalised:
+                    self.lowered.add(token.text)
                 if token.word and not token.initial and self.bank.tags(token.lower) == {"subst"}:
                     if token.capitalised:
                         capital += 1
@@ -110,7 +138,7 @@ class Engine:
                         lower += 1
         self.nouncaps = capital > lower
         for text in texts:
-            tokens = [t for t in tokenise(text) if t.word]
+            tokens = [t for t in self.tokenise(text) if t.word]
             for i, token in enumerate(tokens):
                 if not token.capitalised:
                     continue
@@ -123,27 +151,29 @@ class Engine:
                 if (
                     prev is not None and not token.initial and prev.capitalised
                     and token.lower not in self.lexicon
-                    and self.bank.proper_only(prev.text) and prev.lower not in KEEP_CAPITAL
+                    and self.proper_name(prev.text) and prev.lower not in KEEP_CAPITAL
                     and (not prev.lower.endswith(("s", "u")) or prev.lower in FIRST_NAMES_IN_S)
                 ):
                     self.names.add(token.text)
                 # next to a known proper name (Jonas Lie, Ole Berg): a full name
                 # (only for forms that are no known word: «Jesu Hænder» makes no name of Hænder)
                 for other in (prev, nxt):
-                    if other is not None and other.capitalised and self.bank.proper_only(other.text):
+                    if other is not None and other.capitalised and self.proper_name(other.text):
                         if not self.bank.common(token.lower) and token.lower not in self.lexicon:
                             self.names.add(token.text)
-                if self.bank.proper_only(token.text):
+                if self.proper_name(token.text):
                     self.names.add(token.text)
 
-    # -- per word ---------------------------------------------------------
+    def proper_name(self, text: str) -> bool:
+        """Only a name in the bank, and no old spelling the lexicon turns into a common
+        word: «Af», «Øie», «Fjeld» are modern surnames, but in these books av, øye, fjell
+        (a verse line opening «Af Hjertet» made a name of Hjertet for the whole book)."""
+        return self.bank.proper_only(text) and not any(
+            not e.keep and any(self.bank.common(t) for t in e.target.split())
+            for e in self.lexicon.get(text.lower(), [])
+        )
 
-    def trusted_target(self, low: str) -> str | None:
-        target = self.rule_target(low)
-        if not isinstance(target, tuple):
-            return None
-        signature = "+".join(sorted(set(target[1]) - self.obligatory)) or "obligatory"
-        return target[0] if signature in self.trusted else None
+    # -- per word ---------------------------------------------------------
 
     def rule_target(self, low: str):
         """The unique non-archaic bank respelling of low, or a reason string."""
@@ -271,41 +301,21 @@ class Engine:
             return None
         if self.bank.common(low) and not self.archaism.archaic(low):
             return low
-        return self.trusted_target(low)
+        target = self.rule_target(low)
+        return target[0] if isinstance(target, tuple) else None
 
-    def historical_infinitive(self, stem: str, following: str = "") -> str | None:
-        """Resolve lexical identity once for all inflection roles."""
-        from .historical_verbs import candidates as reviewed_candidates, infinitives
-        reviewed = infinitives(stem) if self.lang == "nob" else None
-        if reviewed is not None:
-            choices = reviewed_candidates(self.bank, stem, following=following)
-            return choices[0].infinitive if len(choices) == 1 else None
-        return self.modern_lower(stem)
-
-    def weak_past(self, low: str, following: str = "") -> str | None:
+    def weak_past(self, low: str) -> str | None:
         """Modern past tense of an old weak past in -ede: svarede -> svarte, kastede -> kastet."""
         if self.lang != "nob" or not low.endswith("ede") or len(low) < 6:
             return None
-        infinitive = self.historical_infinitive(low[:-2], following)
+        infinitive = self.modern_lower(low[:-2])
         if not infinitive or "verb:inf" not in self.bank.tags(infinitive):
             return None
-        lemmas = {a.lemma for a in self.bank.analyses(infinitive)
-                  if "verb" in a.tags.split() and "inf" in a.tags.split() and "pass" not in a.tags.split()}
-        if len(lemmas) != 1:
-            return None  # Frequency must not select between different lexemes.
-        forms = sorted(self.bank.inflect(infinitive, "verb:inf", "verb:pret"))
+        stem = infinitive[:-1] if infinitive.endswith("e") else infinitive
+        forms = [f for f in (stem + "et", stem + "te", stem + "de") if "verb:pret" in self.bank.tags(f)]
         if not forms:
             return None
-        # Keep the established weak-inflection preference when several paradigm
-        # forms are valid; frequency alone must not introduce a different reading
-        # (heldede -> hellet, not the frequent helte).
-        stem = infinitive[:-1] if infinitive.endswith("e") else infinitive
-        regular = set(forms) & {stem + "et", stem + "te", stem + "de"}
-        if regular:
-            forms = sorted(regular)
-        elif len(forms) != 1:
-            return None
-        return max(forms, key=lambda f: (self.archaism.freq.get(f, (0.0, 0.0))[1], f.endswith("et"), f))
+        return max(forms, key=lambda f: self.archaism.freq.get(f, (0.0, 0.0))[1])
 
     def plural_present(self, low: str) -> str | None:
         """Modern present of an old plural present (vi komme -> vi kommer)."""
@@ -315,423 +325,21 @@ class Engine:
         if not infinitive:
             return None
         tags = self.bank.tags(infinitive) - MINOR_TAGS
-        source_tags = self.bank.tags(low) - MINOR_TAGS
-        if low != infinitive and source_tags and source_tags <= {"verb:inf", "verb:imp"}:
-            # A respelled verb can acquire a new homograph (sige -> si, also a
-            # determiner). Keep the source's unambiguous verb analysis.
-            tags &= {"verb:inf", "verb:imp"}
         if self.nouncaps:
             tags -= {"subst"}
         # an -e form that can also be an adjective (åpne) is checked in context
         if not tags or not tags <= {"verb:inf", "verb:imp", "adj"} or "verb:inf" not in tags:
             return None
-        forms = self.bank.inflect(infinitive, "verb:inf", "verb:pres")
-        return next(iter(forms)) if len(forms) == 1 else None
+        present = infinitive + "r"
+        return present if "verb:pres" in self.bank.tags(present) else None
 
     def grammar_candidate(self, low: str) -> bool:
         # a curated or audited row for an -ede form is the answer (legede is lekte, not leget)
         past = self.weak_past(low) is not None and low not in self.lexicon
-        if not past and low.endswith("ede") and low not in self.lexicon:
-            from .historical_verbs import candidates as reviewed_candidates
-            # Context may distinguish reviewed identities; mere candidacy never
-            # selects one. grammar() still requires lexical and role evidence.
-            past = bool(reviewed_candidates(self.bank, low[:-2]))
         rows = self.lexicon.get(low, [])
         # an unconditional keep says the form has two readings (lede: lead or search)
         kept = len(rows) == 1 and rows[0].keep and not rows[0].when
         return past or (self.plural_present(low) is not None and not kept)
-
-    def weak_form(self, tokens: list[Token], i: int, words: list[int], past: str) -> tuple[str, str] | None:
-        """Disambiguate old -ede with same-lemma inflections and local syntax.
-
-        Candidate existence does not establish tense. In particular, the past
-        ``leverte`` cannot replace the participle in ``bleve leverede``.
-        """
-        token = tokens[i]
-        infinitive = self.historical_infinitive(token.lower[:-2], "".join(t.text for t in tokens[i + 1:i + 9]))
-        perfect = self.bank.inflect(infinitive, "verb:inf", "verb:perf-part")
-        agreeing = self.bank.inflect(infinitive, "verb:inf", "adj:part:agreeing")
-        pos = words.index(i)
-        left, right = [], []
-        for direction, dest in ((-1, left), (1, right)):
-            previous = i
-            for n in range(1, 13):
-                at = pos + direction * n
-                if not 0 <= at < len(words):
-                    break
-                other = words[at]
-                a, b = sorted((previous, other))
-                if BREAK.search("".join(t.text for t in tokens[a + 1:b])):
-                    break
-                dest.append(tokens[other])
-                previous = other
-        prev = left[0].lower if left else None
-        nxt = right[0].lower if right else None
-        auxiliaries = {"ble", "blev", "bleve", "bleven", "blevne", "blir", "blive", "bliver", "blitt", "blit",
-                       "bli", "er", "ere", "var", "vare", "været", "være", "har", "have", "havde", "hadde"}
-        adverbs = {"ei", "ikke", "aldrig", "altid", "allerede", "atter", "ogsaa", "også", "nu", "nå",
-                   "her", "der", "dog", "selv", "derimod", "siden", "stundom", "endog", "just",
-                   "fuldkommen", "fuldstændig", "meget", "saa", "så", "tappert", "hemmelig", "imidlertid"}
-
-        def pick(forms):
-            if not forms:
-                return None
-            # Prefer an already valid source spelling, then the established
-            # -ede adjective over its equally valid -ete variant.
-            if token.lower in forms:
-                return token.lower
-            if past in forms:
-                return past
-            return max(forms, key=lambda f: (f.endswith("ede"), self.archaism.modern(f), f))
-
-        # An immediately governing auxiliary, possibly separated by adverbs.
-        governor = next((t for t in left if t.lower not in adverbs), None)
-        # Find an attributive noun head through adjective/adverb modifiers.
-        head = None
-        for t in right[:6]:
-            form = self.modern_lower(t.lower) or t.lower
-            tags = self.bank.tags(form) - MINOR_TAGS
-            if tags & {"pron", "det", "prep", "sbu"}:
-                break
-            if (tags & {"subst", "prop"} or self.nouncaps and t.capitalised and not tags) and not tags & {"pron", "det", "adv", "prep", "verb:pres", "verb:pret"}:
-                head = t
-                break
-            if t.lower in {"og", "eller", "desuden", "slet"} or tags & {"adj", "adj:part", "adv"}:
-                continue
-            break
-        if governor and governor.lower in auxiliaries:
-            lexical_adjective = any(a.tags.startswith("adj ") and "<perf-part>" not in a.tags
-                                    for a in self.bank.analyses(token.lower))
-            next_tags = self.bank.tags(self.neighbour_form(right[0])) if right else set()
-            possible_head = "subst" in next_tags and not next_tags & {"prep", "pron", "det", "adv"}
-            if head or possible_head or lexical_adjective or governor.lower in {"er", "ere", "var", "vare", "været", "være"}:
-                return None  # Could be a lexical/predicative adjective or noun phrase.
-            target = pick(perfect)
-            return (target, "participle") if target else None
-        # A reporting verb immediately after closed direct speech is finite.
-        # The lexical restriction excludes quoted labels followed by adjectives.
-        gap = "".join(t.text for t in tokens[words[pos - 1] + 1:i]) if pos else ""
-        if infinitive in {"svare", "erklære"} and re.search(r'[,!?][”»“"]\s*$', gap):
-            if right and (right[0].capitalised or nxt in PRONOUN_OBJECTS | {"de", "den"}):
-                return past, "weak-reporting"
-        # Relative subject der starts its own clause. Require its preceding
-        # comma so locative 'vi saa der udmærkede Mænd' does not qualify.
-        relative = next((t for t in left if t.lower not in adverbs - {"der"}), None)
-        if relative and relative.lower == "der" and head is None:
-            der_at = next((j for j in words[:pos] if tokens[j] is relative), None)
-            if der_at is not None:
-                der_pos = words.index(der_at)
-                boundary = "".join(t.text for t in tokens[words[der_pos - 1] + 1:der_at]) if der_pos else ""
-                # Locative contrast may omit its noun: 'her simple Folk,
-                # der udmærkede'. A comma alone does not make der relative.
-                preceding = []
-                for t in reversed(tokens[:der_at]):
-                    if not t.word and re.search(r"[.!?;:]", t.text):
-                        break
-                    if t.word:
-                        preceding.append(t.lower)
-                if re.fullmatch(r"\s*,\s*", boundary) and not {"her", "hist", "hisset"} & set(preceding):
-                    return past, "weak-relative"
-        clause = self.weak_clause(tokens, i, words, left, right, past, perfect)
-        if clause:
-            return clause
-        if nxt in PRONOUN_OBJECTS:
-            return past, "weak-past"
-        # Only contiguous modifiers can connect an adjective to a determiner.
-        # A noun or verb ends that evidence; a remote "de" may be a subject.
-        determiner = False
-        for offset, t in enumerate(left[:7]):
-            if t.lower in DETERMINERS:
-                outside = left[offset + 1] if offset + 1 < len(left) else None
-                governed = outside and "prep" in self.bank.tags(self.neighbour_form(outside))
-                # de/den/det can be subjects; Hans can be a personal name.
-                determiner = bool((t.lower not in {"de", "den", "det", "denne", "dette", "disse"}
-                                   or governed
-                                   or head is not None and t.lower in {"den", "det", "de", "denne", "dette", "disse"}
-                                   and right.index(head) + 1 < len(right)
-                                   and right[right.index(head) + 1].lower in {"maatte", "måtte", "skulde", "skulle", "kunde", "kunne"})
-                                  and not self.is_name(t))
-                break
-            if t.lower == "slet":  # historical adverb, also modern past of slite
-                continue
-            tags = self.bank.tags(self.neighbour_form(t)) - MINOR_TAGS
-            if not tags or not tags <= {"adj", "adj:part", "adv"}:
-                break
-        if head and (determiner or prev in {"af", "av", "med", "uden", "uten"}):
-            if self.is_name(head) or (head.capitalised and not self.nouncaps) or any(t.lower == "sig" for t in right[:5]):
-                return None  # Could be an inverted named/reflexive subject.
-            target = pick(agreeing)
-            return (target, "adjective") if target else None
-        if prev in DETERMINERS:
-            return None
-        direct = {"jeg", "du", "han", "hun", "vi", "man"}
-        # A dictionary-known personal subject has no genitive suffix and no
-        # governing preposition. Do not guess unknown capitals to be names.
-        named_subject = bool(governor and self.subject_name(governor)
-                             and not governor.lower.endswith("s")
-                             and not any(self.bank.tags(self.neighbour_form(t)) & {"prep"}
-                                         for t in left[left.index(governor) + 1:left.index(governor) + 2])
-                             and not any(self.bank.tags(self.neighbour_form(t)) & {"verb:pres", "verb:pret"}
-                                         for t in left[left.index(governor) + 1:]))
-        if token.initial and nxt not in direct | {"de"}:
-            return None
-        sentence_governor = False
-        for t in reversed(tokens[:i]):
-            if not t.word and re.search(r"[.!?;:]", t.text):
-                break
-            if t.word and (t.lower in auxiliaries | {"faa", "få", "fik", "fikk", "faar", "får", "faaet", "fået", "fått"}
-                           or self.bank.tags(self.neighbour_form(t)) & {"verb:pres", "verb:pret"}
-                           or t.lower.endswith("ede")):
-                sentence_governor = True
-                break
-        named_subject = named_subject and not sentence_governor
-        if (past in agreeing and not self.bank.common(token.lower) and not sentence_governor):
-            # Finite and agreeing readings converge on the same verified form;
-            # an earlier verb can instead govern an object predicate or a
-            # coordinated perfect participle (fik Brevene besvarede).
-            return past, "weak-shared"
-        if head and not (governor and governor.lower in direct) and not named_subject:
-            return None  # Noun subjects and attributive modifiers can look alike.
-
-        # An auxiliary elsewhere in the phrase can govern an object predicate
-        # (havde elleve Langskibe samlede); do not assume the noun is a subject.
-        if any(t.lower in auxiliaries for t in left) and not (governor and governor.lower in direct):
-            return None
-        if self.bank.tags(token.lower) & {"adj", "adj:part"} and not (governor and governor.lower in direct):
-            return None
-        if named_subject:
-            return past, "weak-past"
-        if nxt in PRONOUN_OBJECTS or (governor and governor.lower in direct):
-            return past, "weak-past"
-        return None
-
-    def weak_clause(self, tokens, i, words, left, right, past, perfect):
-        """Recognize bounded complete constituents, never skip unknown syntax.
-
-        These proofs are alternatives to the conservative sentence-wide governor
-        veto: a preceding subordinate clause need not govern this finite clause.
-        """
-        pos = words.index(i)
-        before = "".join(t.text for t in tokens[words[pos - 1] + 1:i]) if pos else ""
-
-        def tags(t):
-            result = self.bank.tags(self.neighbour_form(t)) - MINOR_TAGS
-            if (self.nouncaps and not t.capitalised and self.neighbour_form(t) != t.lower
-                    and "subst" not in self.bank.tags(t.lower)):
-                result -= {"subst"}
-            return result
-
-        def noun(t):
-            ts = tags(t)
-            if ts == {"subst"}:
-                return True
-            # Dictionary-attested noun + noun compounds (Ovnstuer), only in
-            # capitalized-noun prose. Unknown capitals alone establish nothing.
-            if not ts and self.nouncaps and t.capitalised and not self.is_name(t):
-                w = t.lower
-                return any(self.bank.tags(w[:n]) == {"subst"}
-                           and "subst" in self.bank.tags(w[n:])
-                           for n in range(3, len(w) - 2))
-            return False
-
-        def genitive(t):
-            if not t.lower.endswith("s") or len(t.lower) < 4:
-                return False
-            stem = t.lower[:-1]
-            form = self.modern_lower(stem) or stem
-            return (self.bank.tags(form) <= {"subst", "prop"} and bool(self.bank.tags(form))
-                    or t.capitalised and any(e.kind == "name" for e in self.lexicon.get(stem, [])))
-
-        def noun_phrase(span, allow_present=False):
-            if not span:
-                return False
-            determined = len(span) > 1 and (span[0].lower in DETERMINERS or genitive(span[0]))
-            head_tags = tags(span[-1])
-            headed = noun(span[-1])
-            if (not headed and determined and "subst" in head_tags
-                    and head_tags <= {"subst", "verb:inf", "verb:imp", "verb:pres"}
-                    and (allow_present or "verb:pres" not in head_tags)):
-                analyses = self.bank.analyses(self.neighbour_form(span[-1]))
-                headed = any(a.tags.startswith("subst ") and
-                             (span[0].lower not in {"en", "et"} or "ent" in a.tags.split())
-                             for a in analyses)
-            if not headed:
-                return False
-            modifiers = span[:-1]
-            if modifiers and (modifiers[0].lower in DETERMINERS or genitive(modifiers[0])):
-                modifiers = modifiers[1:]
-            for n, t in enumerate(modifiers):
-                ts = tags(t)
-                if ts & {"adj", "adj:part"} and ts <= {"adj", "adj:part", "subst", "verb:imp"}:
-                    continue
-                if t.lower in {"mange", "flere"} and "adj" in ts:
-                    continue
-                if (ts == {"adv"} and n + 1 < len(modifiers)
-                        and tags(modifiers[n + 1]) <= {"adj", "adj:part"}
-                        and tags(modifiers[n + 1])):
-                    continue
-                return False
-            return True
-
-        def end_after(t, terminal=False):
-            at = next(j for j in words if tokens[j] is t)
-            n = words.index(at) + 1
-            gap = "".join(x.text for x in tokens[at + 1:words[n] if n < len(words) else len(tokens)])
-            return n == len(words) or bool(re.search(r"[.!?]" if terminal else r"[,.;:!?]", gap))
-
-        # A complete indefinite object ends the subordinate clause. Looking
-        # only at en/et would misread nominalized 'de besvarede en efter en'.
-        if (len(left) >= 2 and left[0].lower == "de"
-                and left[1].lower in {"hvor", "at", "fordi"}
-                and right and right[0].lower in {"en", "et"}
-                and noun_phrase(right) and end_after(right[-1], terminal=True)):
-            return past, "weak-clause-object"
-
-        # Complete sentence-initial nominal subject followed by a negated
-        # predicate. Never skip an earlier verb to manufacture a subject.
-        subject = list(reversed(left))
-        if (subject and subject[0].initial and noun_phrase(subject)
-                and right and right[0].lower in {"ei", "ikke"}):
-            return past, "weak-clause-nominal-subject"
-
-        # A terminal predicate after at + a complete noun subject. The
-        # subject may have a clause adverb, but no copula/auxiliary is skipped.
-        if end_after(tokens[i], terminal=True):
-            subject = list(left)
-            while subject and subject[0].lower in {"selv", "dog", "ikke", "aldrig"}:
-                subject.pop(0)
-            for n, t in enumerate(subject):
-                if t.lower == "at":
-                    if noun_phrase(list(reversed(subject[:n]))):
-                        return past, "weak-clause-subject"
-                    break
-
-        # A relative object clause contains a complete possessive subject,
-        # not merely a noun near som. Punctuation must introduce the relative.
-        for n, t in enumerate(left):
-            if t.lower not in {"som", "da"}:
-                continue
-            at = next(j for j in words if tokens[j] is t)
-            tp = words.index(at)
-            gap = "".join(x.text for x in tokens[words[tp - 1] + 1:at]) if tp else ""
-            subject = list(reversed(left[:n]))
-            if not re.fullmatch(r"\s*,\s*", gap) or not noun_phrase(subject):
-                break
-            if (t.lower == "som" and subject[0].lower in {"hans", "hendes", "deres", "vor", "vore"}
-                    and end_after(tokens[i], terminal=True)):
-                return past, "weak-relative-subject"
-            if (t.lower == "da" and right and right[0].lower in {"en", "et"}
-                    and noun_phrase(right) and end_after(right[-1], terminal=True)):
-                return past, "weak-clause-transitive"
-            break
-
-        # Relative som with a fronted negative object closes at the predicate.
-        if (len(left) >= 3 and [t.lower for t in left[:3]] == ["intet", "dog", "som"]
-                and end_after(tokens[i])):
-            at = next(j for j in words if tokens[j] is left[2])
-            tp = words.index(at)
-            gap = "".join(x.text for x in tokens[words[tp - 1] + 1:at]) if tp else ""
-            if re.fullmatch(r"\s*,\s*", gap):
-                return past, "weak-relative-object"
-
-        # Inverted personal subject de with a clause adverb, not a noun modifier.
-        if (re.fullmatch(r"\s*,\s*", before) and len(right) >= 2
-                and right[0].lower == "de" and right[1].lower in {"dog", "ikke", "aldrig"}):
-            return past, "weak-clause-inversion"
-
-        # A negated inverted predicate followed by a complete possessive
-        # subject, not an attributive fragment or an unresolved second verb.
-        if (re.fullmatch(r"\s*,\s*", before) and len(right) >= 3
-                and right[0].lower in {"ei", "ikke"}
-                and right[1].lower in {"hans", "hendes", "deres", "mine", "vore"}
-                and noun_phrase(right[1:], allow_present=True) and end_after(right[-1], terminal=True)):
-            return past, "weak-clause-negative"
-
-        # A dated relative has a verified proper-name object. Dates alone do
-        # not license a verb: require the relative subject and full boundary.
-        if len(left) == 1 and left[0].lower == "der" and len(right) == 1 and self.subject_name(right[0]):
-            der_at = words[pos - 1]
-            gap = "".join(t.text for t in tokens[words[pos - 2] + 1:der_at]) if pos >= 2 else ""
-            obj_at = words[pos + 1]
-            stop = words[pos + 2] if pos + 2 < len(words) else len(tokens)
-            date = "".join(t.text for t in tokens[obj_at + 1:stop])
-            prefix = "".join(t.text for t in tokens[:der_at]).lower()
-            if (re.fullmatch(r"\s*,\s*", gap) and re.fullmatch(r"\s+[12][0-9]{3}[.!?]\s*", date)
-                    and not re.search(r"\b(?:her|hist|hisset)\b", re.split(r"[.!?;:]", prefix)[-1])):
-                return past, "weak-relative-date"
-
-        # A reflexive after a verified non-genitive name makes that name the
-        # subject. Require a new clause boundary, not arbitrary nearby names.
-        if (re.fullmatch(r"\s*,\s*", before) and len(right) >= 2
-                and self.subject_name(right[0]) and not right[0].lower.endswith("s")
-                and right[1].lower == "sig"):
-            return past, "weak-clause-reflexive"
-
-        # An indefinite inverted subject can carry a verified name apposition.
-        # Consume the whole subject before sig; unknown capitals are not names.
-        if right and right[0].lower in {"en", "et"}:
-            for stop, t in enumerate(right):
-                if t.lower != "sig":
-                    continue
-                span = right[:stop]
-                for split in range(2, len(span) + 1):
-                    if (noun_phrase(span[:split]) and all(self.subject_name(n) and not n.lower.endswith("s")
-                                                         for n in span[split:])):
-                        return past, "weak-clause-reflexive-np"
-                break
-
-        # Reporting coordination needs positive clausal-complement evidence,
-        # not just a reflexive bridge (roste sig og udmærkede Mænd is unsafe).
-        infinitive = self.historical_infinitive(tokens[i].lower[:-2])
-        if (infinitive in {"erklære", "svare"} and left and left[0].lower in {"og", "men"}
-                and right and right[0].lower == "i" and noun_phrase(right[1:])):
-            bridge = list(left[1:])
-            while bridge and bridge[0].lower in {"nu", "atter", "derefter"}:
-                bridge.pop(0)
-            if bridge and bridge[0].lower == "sig":
-                bridge.pop(0)
-                anchor = tags(bridge[0]) if bridge else set()
-                if anchor and "verb:pret" in anchor and anchor <= {"verb:pret", "adj:part"}:
-                    after = pos + len(right) + 1
-                    if after < len(words) and tokens[words[after]].lower == "at":
-                        gap = "".join(t.text for t in tokens[words[after - 1] + 1:words[after]])
-                        tail = []
-                        for n in range(after + 1, min(after + 9, len(words))):
-                            if BREAK.search("".join(t.text for t in tokens[words[n - 1] + 1:words[n]])):
-                                break
-                            tail.append(tokens[words[n]])
-                        if re.fullmatch(r"\s*,\s*", gap):
-                            for n, t in enumerate(tail[:-1]):
-                                subject = tail[:n]
-                                if subject and subject[-1].lower in {"ei", "ikke"}:
-                                    subject = subject[:-1]
-                                if (t.lower in {"vilde", "ville", "skulde", "skulle", "kunde", "kunne"}
-                                        and noun_phrase(subject) and "verb:inf" in tags(tail[n + 1])):
-                                    return past, "weak-reporting-complement"
-
-        # Adjacent finite coordination: no noun, pronoun or participle bridge.
-        if len(left) >= 2 and left[0].lower in {"og", "eller", "men"}:
-            anchor = tags(left[1])
-            if (anchor and anchor <= {"verb:pres", "verb:pret"}
-                    and left[1].lower not in MODALS
-                    and self.neighbour_form(left[1]) not in MODALS | {"ble", "blir", "var", "er", "har", "hadde"}):
-                return past, "weak-clause-coordination"
-
-        # Finite blive + complete subject + participle at the clause boundary.
-        # Have + object predicates and lexical adjectives are deliberately out.
-        if end_after(tokens[i]) and perfect:
-            for n, t in enumerate(left):
-                if t.lower in {"ble", "blev", "bleve", "blir", "bliver"}:
-                    infinitive = self.historical_infinitive(tokens[i].lower[:-2])
-                    adjective_forms = self.bank.inflect(infinitive, "verb:inf", "adj:part:agreeing")
-                    lexical_adj = any(a.tags.startswith("adj ") and "<perf-part>" not in a.tags
-                                      for form in adjective_forms | {tokens[i].lower}
-                                      for a in self.bank.analyses(form))
-                    if noun_phrase(list(reversed(left[:n]))) and not lexical_adj:
-                        target = max(perfect, key=lambda f: (self.archaism.modern(f), f))
-                        return target, "participle-inversion"
-                    break
-        return None
 
     def grammar(self, tokens: list[Token], i: int, words: list[int]) -> bool:
         token = tokens[i]
@@ -740,14 +348,14 @@ class Engine:
         prev_token, next_token = self.neighbours(tokens, i, words)
         prev = prev_token.lower if prev_token is not None else None
         nxt = next_token.lower if next_token is not None else None
-        past = (self.weak_past(low, "".join(t.text for t in tokens[i + 1:i + 9]))
-                if low.endswith("ede") and low not in self.lexicon else None)
+        past = self.weak_past(low) if low not in self.lexicon else None
         if past:
-            selected = self.weak_form(tokens, i, words, past)
-            if selected:
-                target, role = selected
-                token.out = self.case(token, target)
-                token.reason = "grammar:" + role
+            respelled = self.modern_lower(low)
+            adjective = respelled is not None and "adj:part" in self.bank.tags(respelled)
+            verb_context = prev in SUBJECTS or nxt in OBJECTS
+            if not adjective or nxt in PRONOUN_OBJECTS or (verb_context and prev not in DETERMINERS):
+                token.out = self.case(token, past)
+                token.reason = "grammar:weak-past"
                 return True
             return False
         present = self.plural_present(low)
@@ -782,6 +390,18 @@ class Engine:
         unknown = all(not self.bank.tags(f) for f in forms)
         return unknown or any(self.bank.tags(f) & {"subst", "prop"} for f in forms)
 
+    def tokenise(self, text: str, verse: bool = False) -> list[Token]:
+        """Tokens, with a capitalised noun after a measure (16 Al. Uldtøi) read as
+        continuing the sentence; any other word there starts one (Spd. Dette kan)."""
+        tokens = tokenise(text, verse=verse)
+        for t in tokens:
+            if t.meta.get("after_unit"):
+                tags = self.bank.tags(t.lower)
+                # old spellings are unknown to the bank: in a measure list they are wares
+                if (not tags or "subst" in tags) and not tags & {"pron", "det", "adv", "konj", "sbu", "prep"}:
+                    t.initial = False
+        return tokens
+
     def case(self, token: Token, target: str) -> str:
         """Case for a modern form: initial capitals stay, noun capitals go."""
         if token.upper:
@@ -796,6 +416,12 @@ class Engine:
         if not self.nouncaps and token.lower not in CAPITAL_FUNCTION_WORDS:
             return capital
         if token.text in self.names or token.lower in KEEP_CAPITAL or low in KEEP_CAPITAL:
+            return capital
+        readings = self.bank.tags(low) - {"fork", "symb"}
+        if readings and readings <= PARTICLES:
+            # only nouns had capitals: on a preposition, adverb or conjunction a capital marks
+            # the start of a verse line run into prose (Landstad's hymns: «raaber: O Naadesol!
+            # Jeg for din Stol Og høie Himmelthrone») or a missed sentence start, so it stays
             return capital
         tags = self.bank.tags(low)
         if not tags and low.endswith("s") and len(low) > 3:
@@ -819,14 +445,6 @@ class Engine:
         if token.lower == low and "prop" in tags and capital not in self.archaism.freq:
             return capital
         return low
-
-    def subject_name(self, other: Token) -> bool:
-        """Typed names supply syntax evidence, not surname-span propagation.
-
-        Hakon Thinget must not protect Thinget merely because Hakon is a name.
-        """
-        return self.is_name(other) or bool(other.capitalised and any(
-            entry.kind == "name" for entry in self.lexicon.get(other.lower, [])))
 
     def is_name(self, other: Token) -> bool:
         """A capitalised word the book or the bank knows as a name (Jens, Peder), the
@@ -858,7 +476,7 @@ class Engine:
                 other.text.endswith("s") and other.lower not in FIRST_NAMES_IN_S
                 and other.text not in self.names and "prop" not in self.bank.tags(other.text)
             )
-            return not (genitive and token is not None and self.bank.common(token.lower))
+            return not (genitive and token is not None and self.common_word(token.lower))
 
         def patronymic(other: Token | None) -> bool:
             return (
@@ -867,6 +485,102 @@ class Engine:
             )
 
         return name(prev) or patronymic(nxt)
+
+    def one_respelling(self, low: str) -> bool:
+        """An old spelling the lexicon respells one way, whatever its capital: an adjective
+        used as a noun (de Smaa, Noget, det Bedste) is that word, not a name."""
+        rows = self.lexicon.get(low, [])
+        if len(rows) != 1 or rows[0].keep or rows[0].when:
+            return False
+        # a capitalised verb is a noun we do not know (Tage: roofs, not ta)
+        tags = {t.split(":")[0] for t in self.bank.tags(rows[0].target)} - {"symb", "fork"}
+        return bool(tags) and tags != {"verb"}
+
+    def common_word(self, low: str) -> bool:
+        """A common word in modern text or in an old spelling the lexicon respells as one
+        (naade: nåde), so «Guds Naade» is no name."""
+        return self.bank.common(low) or any(
+            not e.keep and not e.when and any(self.bank.common(t) for t in e.target.split())
+            for e in self.lexicon.get(low, []))
+
+    def kept_noun_capital(self, token: Token, entry, entries) -> bool:
+        """Whether a word whose spelling the lexicon keeps (lykkens, livets, himlen) drops its
+        noun capital. Only when nothing argues for keeping it: the form is valid modern
+        bokmål as printed (troe, ræven, syndernes are not: lowering them makes a new error),
+        no other row reads it as another word (anden → annen), its note names no name
+        (Dag, Liv, Half), the bank knows it only as a common noun, and modern text does not
+        write it capitalised (Kongen, Lien)."""
+        low = token.lower
+        if (
+            not self.nouncaps or token.initial or token.upper or token.text != token.text[:1] + low[1:]
+            or token.text in self.names or low in KEEP_CAPITAL or low in SACRED_KEPT
+            or any(not e.keep for e in entries) or entry.kind == "name" or NAME_NOTE.search(entry.note or "")
+        ):
+            return False
+        tags, base = self.bank.tags(low), low
+        if not tags and low.endswith("s") and len(low) > 3:
+            # a genitive: the base's noun and name readings decide (livet is also a participle)
+            base = low[:-1]
+            tags = self.bank.tags(base) & {"subst", "prop"}
+        if tags != {"subst"} or self.archaism.archaic(base) or self.old_family(base):
+            return False
+        upper_use = self.archaism.modern(base[:1].upper() + base[1:])
+        return not (upper_use > 0 and upper_use >= NAME_SHARE * self.archaism.modern(base))
+
+    def old_family(self, low: str) -> bool:
+        """Whether a form belongs to a word the lexicon or the rules respell (billeder: billede
+        → bilde; sprogets: sproget → språket; gut → gutt): an old spelling, even where the
+        bank also lists it."""
+        stems = {low: None}
+        for ending in ("ene", "ers", "er", "et", "en", "e", "s"):
+            if low.endswith(ending) and len(low) - len(ending) >= 3:
+                stem = low[: -len(ending)]
+                for form in (stem, stem + "e", stem + "et", stem + "en"):
+                    stems.setdefault(form, stem)
+        for form, stem in stems.items():
+            # naboe → nabo says nothing about naboen: the row's target is the stem itself
+            if any(not e.keep and e.target != form and e.target != stem for e in self.lexicon.get(form, [])):
+                return True
+            if isinstance(self.rule_target(form), tuple):
+                return True
+        return False
+
+    def hyphen_parts(self, tokens: list[Token]) -> None:
+        """The part after a hyphen in a place or person name stays as printed (Hardanger-Fjeld,
+        not Hardanger-fjell); the Holy Spirit keeps its capital (Hellig-Ånd, Hellig Ånd), and
+        so does Vor Herre."""
+        for i in range(len(tokens) - 2):
+            first, gap, part = tokens[i], tokens[i + 1], tokens[i + 2]
+            if not (first.word and gap.text in ("-", " ") and part.word and first.capitalised and part.capitalised):
+                continue
+            if part.upper or first.out is None or part.out is None:
+                continue
+            if gap.text == "-" and self.is_name(first):
+                part.out, part.reason = part.text, "name"
+            elif first.lower == "hellig" and part.lower.startswith(("aand", "ånd")):
+                part.out = part.out[:1].upper() + part.out[1:]
+            elif gap.text == " " and first.lower in ("vor", "vår") and part.lower in ("herre", "herres", "frelser", "frelsers"):
+                first.out = first.out[:1].upper() + first.out[1:]  # Vor Herre: a name for God
+        self.syllables(tokens)
+
+    def syllables(self, tokens: list[Token]) -> None:
+        """A word split into syllables for reading (Drik-ker, for-stan-dig, Øv-rig-hed) stays
+        as printed: its parts are no words, and respelling them (drikk-ker) makes nonsense."""
+        i = 0
+        while i < len(tokens):
+            chain = [i]
+            while (chain[-1] + 2 < len(tokens) and tokens[chain[-1]].word and tokens[chain[-1] + 1].text == "-"
+                   and tokens[chain[-1] + 2].word):
+                chain.append(chain[-1] + 2)
+            if len(chain) >= 2 and all(len(tokens[k].text) <= 4 for k in chain):
+                joined = "".join(tokens[k].lower for k in chain)
+                # two words joined by a hyphen (lige-som, ud-af) are a compound, not syllables
+                parted = len(chain) >= 3 or any(not self.bank.common(tokens[k].lower) and not any(
+                    not e.keep for e in self.lexicon.get(tokens[k].lower, [])) for k in chain)
+                if parted and (self.bank.common(joined) or joined in self.lexicon):
+                    for k in chain:
+                        tokens[k].out, tokens[k].reason = tokens[k].text, "literal"
+            i = chain[-1] + 1
 
     @staticmethod
     def literal(tokens: list[Token], i: int) -> bool:
@@ -886,6 +600,15 @@ class Engine:
         """Set tokens[i].out. Returns False if the decision needs the second pass."""
         token = tokens[i]
         low = token.lower
+        if self._attribution and token.capitalised and not token.initial and not token.upper:
+            token.out = token.text
+            token.reason = "name"
+            return True
+        if token.text in BIBLE_BOOKS and i + 1 < len(tokens) and re.match(r"\.\s*\d", tokens[i + 1].text):
+            # a book of the Bible abbreviated before a number (Ps. 50, 2 Makk. 3)
+            token.out = token.text
+            token.reason = "literal"
+            return True
         # Abbreviated titles contain a sentence-looking period; do not respell
         # the following name merely because sentence detection marked it initial.
         if (token.capitalised and low not in TITLES and i >= 2
@@ -931,7 +654,7 @@ class Engine:
         if (
             self.nouncaps and token.capitalised and not token.initial and not token.upper
             and low not in CAPITAL_FUNCTION_WORDS and low not in KEEP_CAPITAL
-            and not self.noun_reading(low)
+            and not self.noun_reading(low) and not self.one_respelling(low)
         ):
             # capitalised mid-sentence but no noun or name reading: a noun we do not know
             # (Hun = the female, Grim, Trofast); leave it as printed
@@ -949,8 +672,16 @@ class Engine:
                 return False
             for entry in entries:
                 if self.matches(entry, tokens, i, words):
-                    if entry.keep:
-                        token.out = token.text
+                    if (entry.keep and not entry.when and not self.bank.common(low) and entry.origin.startswith("audit")
+                            and not self.genitive_of_name(token)
+                            and (base := self.genitive_base(low)) and base + "s" != low):
+                        # audit rows kept many genitives whole; the noun decides (Sygdommens: sykdommens)
+                        token.out = self.case(token, base + "s")
+                        token.reason = f"genitive:{entry.line}"
+                    elif entry.keep:
+                        compound = (i > 0 and tokens[i - 1].text == "-") or (i + 1 < len(tokens) and tokens[i + 1].text == "-")
+                        lowered = not compound and self.kept_noun_capital(token, entry, entries)
+                        token.out = self.letters(token, low if lowered else token.text, entry)
                         token.reason = f"lexicon-keep:{entry.line}"
                     else:
                         token.out = self.case(token, entry.target)
@@ -984,31 +715,131 @@ class Engine:
                 return True
             token.out = self.case(token, target[0])
             token.reason = "rule:" + "+".join(target[1])
+        elif target == "unknown" and not self.genitive_of_name(token) and (base := self.genitive_base(low)):
+            token.out = self.case(token, base + "s")
+            token.reason = "genitive"
         else:
-            token.out = token.text
+            token.out = self.letters(token, token.text) if target == "unknown" else token.text
             token.reason = target.split(":")[0]
             if target.startswith("ambiguous"):
                 token.meta["candidates"] = target.split(":", 1)[1]
         return True
 
-    def modernise(self, text: str, verse: bool = False,
+    def letters(self, token: Token, out: str, entry=None) -> str:
+        """aa as å in a word kept whole (maaske: måske, paany: påny), as the 1938 spelling
+        did for every word. Not in names (Aasmund, Bjerregaard, Aarhus), and not where the
+        å form is another modern word (laag: låg is a lid, not low)."""
+        if "aa" not in out.lower() or not self.lang == "nob":
+            return out
+        if token.capitalised and (token.text in self.names or self.bank.proper_only(token.text)
+                                  or self.genitive_of_name(token)):
+            return out
+        if entry is not None and (NAME_NOTE.search(entry.note or "") or PRINTED_NOTE.search(entry.note or "")
+                                  or entry.origin == "homograph"):
+            # a homograph row keeps the form for its other reading (vaaged: våget or våket)
+            return out
+        new = out.replace("AA", "Å").replace("Aa", "Å").replace("aa", "å")
+        if self.bank.common(new.lower()):
+            return out
+        if token.capitalised:
+            # a capital may be a name (Baard, Myklegaard): only a form the book also writes
+            # in lower case, or modern text writes mostly in lower case, is a word
+            title = new[:1] + new[1:].lower()
+            if token.lower not in self.lowered and self.archaism.modern(new.lower()) <= self.archaism.modern(title):
+                return out
+        return new
+
+    def genitive_of_name(self, token: Token) -> bool:
+        """A capitalised genitive the bank does not know as a name but modern text writes
+        mostly capitalised, whole or without its s (Baals, Idas, Bragernes)."""
+        if not token.capitalised:
+            return False
+        if token.text in self.names or token.text[:-1] in self.names:
+            return True
+        for form in (token.text, token.text[:-1]):
+            low = form.lower()
+            if low in self.lexicon or isinstance(self.rule_target(low), tuple):
+                continue  # an old spelling (Riget, Moderen) is rare in modern text in either case
+            upper, lower = self.archaism.modern(form), self.archaism.modern(low)
+            if upper > 0 and upper >= 5 * lower:
+                return True
+        return False
+
+    def genitive_base(self, low: str) -> str | None:
+        """The modern form of a genitive's noun, decided as surely as the noun alone would
+        be (Sygdommens: sykdommen, Mænds: menn); None for anything else ending in -s."""
+        if not low.endswith("s") or len(low) < 4 or low.endswith("ss"):
+            return None
+        base = low[:-1]
+        rows = self.lexicon.get(base, [])
+        if rows:
+            if len(rows) != 1 or rows[0].when:
+                return None
+            modern = base if rows[0].keep else rows[0].target
+        elif self.bank.common(base) and not self.archaism.archaic(base):
+            modern = base
+        else:
+            target = self.rule_target(base)
+            if not isinstance(target, tuple) or ("+".join(sorted(set(target[1]) - self.obligatory)) or "obligatory") not in self.trusted:
+                return None
+            modern = target[0]
+        tags = self.bank.tags(modern)
+        # holdtes, sloges: passive past, not genitives (slo is also a noun); a definite
+        # noun is a genitive whatever else its modern form can be (Rigets: riket is also a verb)
+        definite = base.endswith(("en", "et", "ne"))
+        if " " in modern or "subst" not in tags or (not definite and any(t.startswith(("verb", "adj", "adv")) for t in tags)):
+            return None
+        return modern
+
+    def modernise(self, text: str, verse: bool = False, attribution: bool = False,
+                  decided: dict | None = None, run_in: bool = False, dialect: bool = False,
                   protected: list[tuple[int, int]] | None = None, *, resolver=None) -> Result:
-        """Modernise text, preserving tokens overlapping explicit character spans."""
+        """attribution: a source line («Af Børnevennen», «(Af Maanedskriftet „Minerva“)»),
+        whose capitals mid-line are names and titles: those stay as printed.
+        decided: stored answers to doubts, offset -> (printed, engine output, choice, kind);
+        one applies only while the word and the engine's output are still what it answered.
+        run_in: verse printed as one paragraph, where a capital after a comma, colon or
+        semicolon starts a line («Og Satan Hjertet klemmer, Veed Loven ingen Trøst»).
+        dialect: a text spelling out a local dialect keeps its words; only aa as å and a
+        noun's lowered capital remain of the changes (Sau aa Lam: sau å lam, dæ stays).
+        protected: character spans whose words stay as printed.
+        resolver: opt-in dependency recovery (rettskriv.dependency)."""
+        self._attribution = attribution
         spans = protected or []
         for start, end in spans:
             if not (0 <= start < end <= len(text)):
                 raise ValueError(f"invalid protected span: {(start, end)}")
-        tokens = tokenise(text, verse=verse)
+        tokens = self.tokenise(text, verse=verse)
         for token in tokens:
             if token.word and any(token.start < end and token.start + len(token.text) > start
                                   for start, end in spans):
                 token.out, token.reason = token.text, "protected"
+        if run_in:
+            previous = ""
+            for t in tokens:
+                if t.word:
+                    if t.capitalised and previous.rstrip(OPENERS).rstrip().endswith((",", ";", ":")):
+                        t.initial = True
+                    previous = ""
+                else:
+                    previous += t.text
         words = [i for i, t in enumerate(tokens) if t.word]
         pending = [i for i in words if tokens[i].out is None and not self.decide(tokens, i, words, second_pass=False)]
         for i in pending:
             self.decide(tokens, i, words, second_pass=True)
+        self.hyphen_parts(tokens)
         if resolver is not None:
             resolver.apply(self, tokens, verse=verse)
+        for t in tokens:
+            answer = decided.get(t.start) if decided and t.word and t.reason != "protected" else None
+            if answer and answer[0] == t.text and answer[1] == t.out:
+                # a chosen form takes the case the engine gives any modern form (Sag → sak)
+                chosen = answer[2] if answer[3] == "capital" else self.case(t, answer[2].lower())
+                t.out, t.reason = chosen, f"decision:{answer[3]}"
+        if dialect:
+            for t in tokens:
+                if t.word and t.out != t.text and not spelling_only(t.text, t.out):
+                    t.out, t.reason = t.text, "dialect"
         result = Result(join(tokens), tokens)
         result._map = offset_map(tokens)
         for t in tokens:

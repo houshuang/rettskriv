@@ -2,7 +2,7 @@
 import unittest
 import json
 from pathlib import Path
-from rettskriv import book_engine, modernise
+from rettskriv.strict import book_engine, modernise
 
 
 class HistoricalGrammar(unittest.TestCase):

@@ -22,11 +22,13 @@ SOURCES = {
 VERB_FORMS = ("inf", "pres", "pret", "imp", "perf-part", "pass")
 
 
-def coarse(tag: str) -> str:
+def coarse(tag: str, passive: bool = True) -> str:
+    """passive: a passive verb form is verb:pass (StrictEngine, the morphology); without
+    it the form takes its tense (verb inf pass: verb:inf), as Engine reads the bank."""
     parts = tag.split()
     pos = parts[0]
     if pos == "verb":
-        if "pass" in parts:
+        if passive and "pass" in parts:
             return "verb:pass"
         for form in VERB_FORMS:
             if form in parts:
@@ -39,7 +41,7 @@ def coarse(tag: str) -> str:
     return pos
 
 
-def _build(lang: str) -> dict[str, frozenset[str]]:
+def _build(lang: str, passive: bool) -> dict[str, frozenset[str]]:
     if not SOURCES[lang].exists():
         raise FileNotFoundError(f"{SOURCES[lang]} is missing: run python3 -m rettskriv.fetch_ordbank")
     forms: dict[str, set[str]] = {}
@@ -50,29 +52,29 @@ def _build(lang: str) -> dict[str, frozenset[str]]:
             if len(cols) < 4:
                 continue
             form = cols[2]
-            forms.setdefault(form, set()).add(coarse(cols[3]))
+            forms.setdefault(form, set()).add(coarse(cols[3], passive))
     return {form: frozenset(tags) for form, tags in forms.items()}
 
 
 @lru_cache(maxsize=None)
-def load(lang: str) -> dict[str, frozenset[str]]:
+def load(lang: str, passive: bool = False) -> dict[str, frozenset[str]]:
     """Form (case as in the bank: proper nouns capitalised) -> coarse tags."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    cache = CACHE / f"bank-v2-{lang}.pickle"
+    cache = CACHE / (f"bank-v2-{lang}.pickle" if passive else f"bank-{lang}.pickle")
     source = SOURCES[lang]
     if cache.exists() and (not source.exists() or cache.stat().st_mtime >= source.stat().st_mtime):
         with open(cache, "rb") as handle:
             return pickle.load(handle)
-    forms = _build(lang)
+    forms = _build(lang, passive)
     with open(cache, "wb") as handle:
         pickle.dump(forms, handle, protocol=pickle.HIGHEST_PROTOCOL)
     return forms
 
 
 class Bank:
-    def __init__(self, lang: str):
+    def __init__(self, lang: str, passive: bool = False):
         self.lang = lang
-        self.forms = load(lang)
+        self.forms = load(lang, passive)
         lower: dict[str, set[str]] = {}
         for form, tags in self.forms.items():
             lower.setdefault(form.lower(), set()).update(tags)

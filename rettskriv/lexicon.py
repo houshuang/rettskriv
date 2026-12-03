@@ -136,3 +136,20 @@ def load(lang: str) -> dict[str, list[Entry]]:
         if path.name == "homograph.csv":
             screened = set(entries)
     return entries
+
+
+def choices(lang: str) -> dict[str, list[str]]:
+    """choices.tsv: forms whose reading turns on the sentence, with the modern forms a
+    decision may choose among (landsmål aa: å, og or på). The engine's own output is not
+    changed; doubt.py offers these as readings and a stored answer can pick one."""
+    file = LEXICON / {"nob": "bokmal", "nno": "nynorsk"}[lang] / "choices.tsv"
+    found: dict[str, list[str]] = {}
+    if not file.exists():
+        return found
+    with open(file, encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip() or line.startswith(("#", "source\t")):
+                continue
+            source, options = line.rstrip("\n").split("\t")[:2]
+            found[source.strip().lower()] = [o.strip() for o in options.split("|") if o.strip()]
+    return found

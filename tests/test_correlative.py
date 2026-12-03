@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from rettskriv import book_engine
+from rettskriv.strict import book_engine
 from rettskriv.correlative import certified_adjunct, complete_pp, reduced_view
 from rettskriv.dependency import DependencyResolver, Node, correlative_witness
 

@@ -38,6 +38,7 @@ NEEDS: dict[str, frozenset[str]] = {}
 # Obligatory rules rewrite letter sequences the modern norm no longer has. They are
 # applied everywhere at once before any optional rule.
 BOKMAL_OBLIGATORY = [
+    r("aae", "aae(?=s?$)", "å"),  # the e only marked length: naae, foreslaaes (not Taaen)
     r("aa", "aa", "å"),
     r("qv", "qv", "kv"),
     r("ph", "ph", "f"),

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from rettskriv import book_engine
+from rettskriv.strict import book_engine
 from tools.sample_ranker import sample
 
 

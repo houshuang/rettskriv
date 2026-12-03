@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from rettskriv import book_engine, engine, modernise, modernise_result
+from rettskriv.strict import book_engine, engine, modernise, modernise_result
 from rettskriv.lexicon import load, parse_when
 from rettskriv.statistics import precision_lower
 from tools import accept_report

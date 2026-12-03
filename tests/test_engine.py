@@ -46,6 +46,7 @@ class NeverChangeMeaning(unittest.TestCase):
         self.assertEqual(modern("med Hovedet"), "med hodet")
         self.assertEqual(modern("i godt Veiret"), "i godt været")
         self.assertEqual(modern("de boede der"), "de bodde der")
+        self.assertEqual(modern("han skal naae Toppen"), "han skal nå toppen")
 
     def test_svarede_is_the_verb_not_the_answer(self):
         self.assertEqual(modern("Han svarede ikke."), "Han svarte ikke.")
@@ -82,6 +83,143 @@ class Names(unittest.TestCase):
         NOB.learn_book(["Jonas Lie skrev Bøger."])
         result = NOB.modernise("og Lie sagde").text
         self.assertEqual(result, "og Lie sa")
+
+    def test_old_spelling_that_is_also_a_surname_names_nothing(self):
+        # «Af» and «Øie» are modern surnames, but here old spellings of av and øye
+        NOB.nouncaps = True
+        NOB.learn_book(["Af Hjertet tiltræde", "et Øie Fred"])
+        self.assertNotIn("Hjertet", NOB.names)
+        self.assertNotIn("Fred", NOB.names)
+        self.assertEqual(NOB.modernise("i Hjertet inn").text, "i hjertet inn")
+
+    def test_names_in_a_list_still_protect_each_other(self):
+        NOB.nouncaps = True
+        NOB.learn_book(["Sem, Kam og Jafet"])
+        self.assertIn("Kam", NOB.names)
+
+    def test_old_spelled_word_next_to_a_name_is_no_name(self):
+        NOB.nouncaps = True
+        NOB.learn_book(["den onde Aand Europa"])
+        self.assertNotIn("Aand", NOB.names)
+
+    def test_old_spelled_noun_after_a_genitive_name_is_no_name(self):
+        self.assertEqual(modern("Guds Naade og Herrens Haand og Josefs Raad"), "Guds nåde og Herrens hånd og Josefs råd")
+
+    def test_an_adjective_used_as_a_noun_is_no_name(self):
+        self.assertEqual(modern("og de Smaa og det Bedste"), "og de små og det beste")
+        self.assertEqual(modern("hans Bys lavere Tage"), "hans bys lavere tak")   # a capital verb is a noun
+        self.assertEqual(modern("og den Almægtige"), "og den Allmektige")
+
+    def test_a_list_marker_opens_a_sentence(self):
+        self.assertEqual(modern("10) Naar Vidnet lyver"), "10) Når vitnet lyver")
+        self.assertEqual(modern("Han kom. 2) Vogte dig"), "Han kom. 2) Vokte deg")
+
+
+class KeptSpellings(unittest.TestCase):
+    def test_kept_modern_spelling_loses_the_noun_capital(self):
+        self.assertEqual(modern("Vi troe paa Lykkens favre Miner"), "Vi tror på lykkens fagre miner")
+        self.assertEqual(modern("i Byens Gader"), "i byens gater")
+
+    def test_kept_old_or_ambiguous_spelling_keeps_its_capital(self):
+        self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
+
+    def test_a_kept_word_takes_å_for_aa(self):
+        self.assertEqual(modern("han kom maaske endogsaa"), "han kom måske endogså")
+        NOB.learn_book(["han kom maaske"])  # the book writes it in lower case: a capital is no name
+        self.assertEqual(modern("Maaske kom han"), "Måske kom han")
+
+    def test_a_kept_name_or_homograph_keeps_aa(self):
+        NOB.lowered = set()
+        self.assertIn("Baard", modern("da sagde Baard til ham"))
+        self.assertIn("vaaged", modern("han vaaged hele Natten"))
+
+    def test_a_word_whose_å_form_shifted_meaning_stays_as_printed(self):
+        self.assertEqual(modern("Gutten var kaad og glad"), "Gutten var kaad og glad")
+
+    def test_a_word_split_into_syllables_stays_as_printed(self):
+        self.assertIn("Drik-ker", modern("Han maa Drik-ker og for-stan-dig"))
+
+    def test_a_bible_book_before_a_number_keeps_its_capital(self):
+        self.assertIn("Ps. 50", modern("som der staar i Ps. 50 og 2 Makk. 3"))
+
+    def test_vor_herre_keeps_its_capital(self):
+        self.assertIn("Vår Herre", modern("da sagde Vor Herre til ham"))
+
+    def test_a_genitive_follows_its_noun(self):
+        self.assertIn("språkets", modern("det norske Sprogets Lyde"))
+        self.assertEqual(modern("om Sygdommens Beskaffenhed"), "om sykdommens beskaffenhet")
+        self.assertEqual(modern("den Anden kom"), "den Anden kom")     # annen or the duck
+        self.assertEqual(modern("om Dag og Nat"), "om dag og natt")    # Dag only as a first name stays
+
+
+class LexiconRows(unittest.TestCase):
+    def test_held_arbejde_and_imperative_sig(self):
+        self.assertEqual(modern("O Held os"), "O hell oss")
+        self.assertEqual(modern("et haardt Arbejde"), "et hardt arbeid")
+        self.assertEqual(modern("vi maa arbejde"), "vi må arbeide")
+        self.assertEqual(modern("han arbejdede"), "han arbeidet")
+        self.assertEqual(modern("Ja, bare sig det"), "Ja, bare si det")
+        self.assertEqual(modern("han satte sig ned"), "han satte seg ned")
+
+
+class SourceLines(unittest.TestCase):
+    def test_titles_in_a_source_line_stay_as_printed(self):
+        NOB.nouncaps = True
+        NOB.names = set()
+        out = NOB.modernise("(Af Børnevennen, 2det Oplag.)", attribution=True).text
+        self.assertEqual(out, "(Av Børnevennen, 2det Oplag.)")
+
+
+class LinesAndCompounds(unittest.TestCase):
+    def test_capital_on_a_particle_marks_a_line_start(self):
+        # verse run into prose: «Livets Ord / Af høie Himmerige»
+        self.assertEqual(modern("Livets Ord Af høie Himmerige"), "Livets ord Av høye himmerike")
+
+    def test_hyphen_part_follows_the_first(self):
+        self.assertEqual(modern("over Hardanger-Fjeld"), "over Hardanger-Fjeld")
+        self.assertEqual(modern("Den Hellig-Aand bringer"), "Den Hellig-Ånd bringer")
+        self.assertEqual(modern("den Hellig Aand"), "den Hellig Ånd")
+        self.assertEqual(modern("han saae Dyre Vaa"), "han så Dyre Vaa")
+        self.assertEqual(modern("det var vaa"), "det var vå")
+
+
+    def test_a_measure_does_not_end_the_sentence_before_a_ware(self):
+        self.assertEqual(modern("for 3 Pd. Smør"), "for 3 pd. smør")
+        self.assertEqual(modern("omtrent 500,000 Spd. Dette kan"), "omtrent 500,000 Spd. Dette kan")
+        self.assertEqual(modern("et Krus, ɔ: Hunkjøn) er"), "et krus, ɔ: hunkjønn) er")
+
+    def test_the_highest_is_god(self):
+        self.assertEqual(modern("og den Høiestes Kraft skal"), "og den Høiestes kraft skal")
+
+
+    def test_run_in_verse_keeps_line_capitals(self):
+        NOB.nouncaps = True
+        out = NOB.modernise("Og Satan Hjertet klemmer, Veed Loven ingen Trøst", run_in=True).text
+        self.assertTrue(out.endswith("Vet loven ingen trøst"), out)
+
+
+class Labels(unittest.TestCase):
+    def test_plan(self):
+        from rettskriv.labels import plan
+        sure = lambda lang, kind: {"lang": lang, "lang_p": 0.95, "kind": kind, "kind_p": 0.95}
+        self.assertEqual(plan("dansk-norsk", "nob", None), ("nob", False, False))
+        self.assertEqual(plan("norsk-samisk", "nob", None), (None, False, False))
+        self.assertEqual(plan("norsk-samisk", "nob", sure("norwegian", "prose")), ("nob", False, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("sami", "prose")), (None, False, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "drill")), (None, False, False))
+        self.assertEqual(plan("dansk-norsk", "nob", sure("norwegian", "verse")), ("nob", True, False))
+        self.assertEqual(plan("landsmaal", "nno", sure("nynorsk", "prose")), ("nno", False, False))
+        dialect = {**sure("nynorsk", "prose"), "dialect": "dialect", "dialect_p": 0.9}
+        self.assertEqual(plan("landsmaal", "nno", dialect), ("nno", False, True))
+        self.assertEqual(plan("dansk-norsk", "nob", {**dialect, "lang": "norwegian"}), ("nob", False, False))
+
+    def test_dialect_keeps_words(self):
+        from rettskriv.engine import spelling_only
+        self.assertTrue(spelling_only("staar", "står"))
+        self.assertTrue(spelling_only("Sau", "sau"))
+        self.assertTrue(spelling_only("Aakeren", "åkeren"))
+        self.assertFalse(spelling_only("væl", "vel"))
+        self.assertFalse(spelling_only("huldri", "huldra"))
 
 
 class Nynorsk(unittest.TestCase):

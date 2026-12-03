@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rettskriv import corpus  # noqa: E402
+from rettskriv import corpus, decisions, labels  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 
 OUT = ROOT / "out" / "survey"
@@ -34,37 +34,45 @@ def main() -> None:
     for book in args.books or corpus.books():
         data = corpus.load(book)
         default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
-        texts = corpus.texts(data)
+        # the build's plan: only text it modernises, read as it reads it (labels, run-in
+        # verse, stored answers), so the work lists hold no Sami or drill forms
+        plans = labels.book_plan(data, labels.load(book), default)
+        texts = labels.norwegian_texts(data, plans)
         for lang in ("nob", "nno"):
             engine = engines.get(lang) or engines.setdefault(lang, Engine(lang))
             engine.learn_book(texts)
             engine.year = data.get("printed_year")
+        answers = {lang: decisions.load(lang, book) for lang in engines}
         print(book, "nouncaps" if engines[default].nouncaps else "lowercase nouns",
               len(engines[default].names), "names", flush=True)
         for item in data["items"]:
             if item.get("kind") != "piece":
                 continue
-            lang = corpus.detect(" ".join(text for _, text, _ in corpus.units(item)), default)
-            languages[(book, lang)] += 1
-            if lang not in engines:
-                continue
-            engine = engines[lang]
-            for _, text, verse in corpus.units(item):
-                result = engine.modernise(text, verse=verse)
+            for path, text, verse in corpus.units(item):
+                key = "/".join(str(p) for p in path)
+                lang, run_in, dialect = plans[(item["id"], key)]
+                languages[(book, lang or "left")] += 1
+                if lang not in engines:
+                    continue
+                engine = engines[lang]
+                result = engine.modernise(text, verse=verse, attribution=corpus.attribution(item, path),
+                                          decided=decisions.for_unit(answers[lang], item["id"], key, text),
+                                          run_in=run_in and not verse, dialect=dialect)
                 flags[lang].update(result.flags)
                 for t in result.tokens:
                     if not t.word:
                         continue
-                    if t.out != t.text:
+                    if t.reason in ("unknown", "ambiguous", "archaic-unresolved", "pending"):
+                        # still open, even with aa written å
+                        key = (t.lower, t.reason, t.meta.get("candidates", ""))
+                        left[lang][key] += 1
+                    elif t.out != t.text:
                         key = (t.lower, (t.out or "").lower(), t.reason.split(":")[0])
                         pairs[lang][key] += 1
                     elif t.reason == "modern" and t.lower not in engine.lexicon and (
                         (ratio := engine.archaism.ratio(t.lower)) is not None and ratio < 0.5
                     ):
                         key = (t.lower, "in-bank", f"{ratio:.3f}")
-                        left[lang][key] += 1
-                    elif t.reason in ("unknown", "ambiguous", "archaic-unresolved", "pending"):
-                        key = (t.lower, t.reason, t.meta.get("candidates", ""))
                         left[lang][key] += 1
                     else:
                         continue
@@ -95,7 +103,7 @@ def main() -> None:
                 handle.write(f"{n}\t{src}\t{why}\t{cands}\t{' || '.join(examples[(lang, (src, why, cands))])}\n")
         print(f"  distinct changed pairs {len(pairs[lang])}, distinct left forms {len(left[lang])}")
     skipped = Counter(lang for (book, lang), n in languages.items() for _ in range(n))
-    print("\npieces by detected language:", dict(skipped))
+    print("\ntexts by plan language:", dict(skipped))
     with open(OUT / "languages.json", "w") as handle:
         json.dump({f"{b}:{l}": n for (b, l), n in languages.items()}, handle, indent=1, ensure_ascii=False)
 
