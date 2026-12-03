@@ -514,7 +514,7 @@ class Engine:
         if (
             not self.nouncaps or token.initial or token.upper or token.text != token.text[:1] + low[1:]
             or token.text in self.names or low in KEEP_CAPITAL or low in SACRED_KEPT
-            or any(not e.keep for e in entries) or NAME_NOTE.search(entry.note or "")
+            or any(not e.keep for e in entries) or entry.kind == "name" or NAME_NOTE.search(entry.note or "")
         ):
             return False
         tags, base = self.bank.tags(low), low
