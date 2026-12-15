@@ -748,3 +748,14 @@ aarhundred,århundre,,"short form of aarhundrede; århundred is no word",review
 opgaa,=,,"as printed: opgå is no word, the modern verb is gå opp",review
 gaarde,gårder,prev=de|fleste|mange|flere|alle|enkelte|store|smaa|to|tre|fire,plural of gaard,review
 gaarde,=,,"fixed expressions (av gårde, til gårde) take gårde",review
+# The bank lists these as nouns, or an old row kept them; in these books they are pass, slipp, lukk, tell.
+# A word split into syllables (pas-se, luk ke) and French (ne … pas) stay as printed.
+pas,=,nextany=se|ser|ses|sede|set|sen|sende,split word: pas-se,unchanged-words
+pas,=,prev=conçois|trouvent|ont|n'ont|n’ont|est|n'est|n’est|suis|sais|veux|peux|peut|fait|faut|vois,French negation,unchanged-words
+pas,pass,,"pas paa, Pas (passport, mountain pass), saa pas",unchanged-words
+slip,=,nextany=pe|pes,split word: slip-pe,unchanged-words
+slip,slipp,,"slip ind, give Slip paa",unchanged-words
+luk,=,nextany=ke|kes|ker|ket|kede,split word: luk-ke,unchanged-words
+luk,lukk,,"luk op; the Gospel (Luk. 10) is decided before the lexicon",unchanged-words
+tæl,=,nextany=l|le|ler|les|ling,split word: tæl-le,unchanged-words
+tæl,tell,,imperative of tælle,unchanged-words

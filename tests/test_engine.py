@@ -162,6 +162,40 @@ class LexiconRows(unittest.TestCase):
         self.assertEqual(modern("han satte sig ned"), "han satte seg ned")
 
 
+class OldFormsThatAreAlsoWords(unittest.TestCase):
+    """pas, slip, luk and tæl: the bank or an old keep row took them for modern words."""
+
+    def test_pas(self):
+        self.assertEqual(modern("og pas nøie paa, at"), "og pass nøye på, at")
+        self.assertEqual(modern("Pas paa!"), "Pass på!")
+        self.assertEqual(modern("Har du Pas?"), "Har du pass?")
+        self.assertEqual(modern("Den kom saa pas langt"), "Den kom så pass langt")
+
+    def test_pas_in_french_and_in_a_split_word_stays(self):
+        self.assertIn("conçois pas", modern("Et je ne conçois pas, qu’on s’en puisse"))
+        self.assertIn("trouvent pas", modern("et qui ne se trouvent pas dans le corps"))
+        self.assertIn("n'ont pas", modern("actes diplomatiques qui n'ont pas encore vu"))
+        self.assertIn("pas-se", modern("de maa pas-se paa", nouncaps=False))
+        self.assertIn("pas se", modern("Si den den tid pas se de hun be dre paa", nouncaps=False))
+
+    def test_slip(self):
+        self.assertEqual(modern("Slip mig ind!"), "Slipp meg inn!")
+        self.assertEqual(modern("han maatte give Slip paa Skib"), "han måtte gi slipp på skip")
+
+    def test_luk(self):
+        self.assertEqual(modern("Luk op, luk op!"), "Lukk opp, lukk opp!")
+        self.assertEqual(modern("og luk din Dør"), "og lukk din dør")
+
+    def test_luk_the_gospel_and_in_a_split_word_stays(self):
+        self.assertIn("Luk. 10", modern("som der staar i Luk. 10, 25"))
+        self.assertIn("(Luk 15)", modern("trænge til Omvendelse. (Luk 15)"))
+        self.assertIn("dø ren luk kes", modern("dø ren luk kes", nouncaps=False))
+
+    def test_tæl(self):
+        self.assertEqual(modern("Tæl dem nu!"), "Tell dem nå!")
+        self.assertEqual(modern("se til Himmelen, og tæl Stjernerne"), "se til himmelen, og tell stjernene")
+
+
 class SourceLines(unittest.TestCase):
     def test_titles_in_a_source_line_stay_as_printed(self):
         NOB.nouncaps = True

@@ -604,8 +604,8 @@ class Engine:
             token.out = token.text
             token.reason = "name"
             return True
-        if token.text in BIBLE_BOOKS and i + 1 < len(tokens) and re.match(r"\.\s*\d", tokens[i + 1].text):
-            # a book of the Bible abbreviated before a number (Ps. 50, 2 Makk. 3)
+        if token.text in BIBLE_BOOKS and i + 1 < len(tokens) and re.match(r"\.?\s*\d", tokens[i + 1].text):
+            # a book of the Bible abbreviated before a number (Ps. 50, 2 Makk. 3, Luk 15)
             token.out = token.text
             token.reason = "literal"
             return True
