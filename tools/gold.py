@@ -12,8 +12,10 @@ corpus as tools/build.py does, and counts what became of every judged word:
   bad left / bad fixed (now the better form) / bad printed (now as printed) / bad altered
   miss fixed (the better form now appears) / new (changed words nobody judged)
 
-It compares the counts with tests/gold/baseline.json and exits 1 when a known-good change
-is lost or altered, or a known-bad one survives, more often than in the baseline.
+It compares the counts with a baseline and exits 1 when a known-good change is lost or
+altered, or a known-bad one survives, more often than there. The engine alone has
+tests/gold/baseline.json; with `--labels --decisions`, as the editions are built, it has
+tests/gold/baseline-built.json. One of the two flags alone is compared with nothing.
 `--update-baseline` records the current counts; `--list KIND` prints the words of a kind.
 """
 from __future__ import annotations
@@ -37,6 +39,7 @@ from rettskriv.text import tokenise  # noqa: E402
 
 GOLD = ROOT / "tests" / "gold" / "acceptance.jsonl"
 BASELINE = ROOT / "tests" / "gold" / "baseline.json"
+BASELINE_BUILT = ROOT / "tests" / "gold" / "baseline-built.json"
 EVAL = ROOT / "out" / "eval"
 GUARDED = ("ok lost", "ok altered", "bad left", "bad altered")
 
@@ -128,6 +131,17 @@ def place_misses(units: list[dict], rows: list[tuple[str, str, int]]) -> dict[in
 def load() -> list[dict]:
     with open(GOLD, encoding="utf-8") as handle:
         return [json.loads(line) for line in handle]
+
+
+def baseline_file(decided: bool, labelled: bool) -> Path | None:
+    """The baseline a run is comparable with: both stored layers, or neither."""
+    if decided != labelled:
+        return None
+    return BASELINE_BUILT if decided else BASELINE
+
+
+def missing_books(units: list[dict]) -> list[str]:
+    return sorted({u["book"] for u in units} - set(corpus.books()))
 
 
 def run(units: list[dict], decided: bool = False, labelled: bool = False) -> tuple[Counter, dict[str, list]]:
@@ -226,19 +240,26 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", type=Path, nargs="?", const=EVAL, help="freeze reviewed samples from this folder")
     parser.add_argument("--update-baseline", action="store_true")
-    parser.add_argument("--decisions", action="store_true", help="apply the stored answers in decisions/ (compare, do not baseline)")
-    parser.add_argument("--labels", action="store_true", help="apply the block labels in labels/ (compare, do not baseline)")
+    parser.add_argument("--decisions", action="store_true", help="apply the stored answers in decisions/")
+    parser.add_argument("--labels", action="store_true", help="apply the block labels in labels/")
     parser.add_argument("--list", metavar="KIND", help="print the words of one kind (e.g. 'ok lost', new)")
     args = parser.parse_args()
     if args.build:
         build(args.build)
         return
-    counts, listing = run(load(), decided=args.decisions, labelled=args.labels)
+    units = load()
+    if missing := missing_books(units):
+        raise SystemExit(f"{corpus.LESEBOK} lacks {len(missing)} of the gold books: {', '.join(missing)}. "
+                         "Set RETTSKRIV_CORPUS to a folder that has them.")
+    file = baseline_file(args.decisions, args.labels)
+    if args.update_baseline and file is None:
+        parser.error("a baseline needs both --labels and --decisions, or neither")
+    counts, listing = run(units, decided=args.decisions, labelled=args.labels)
     if args.decisions:
         print("stored decisions applied")
     order = ["ok kept", "ok lost", "ok altered", "bad left", "bad fixed", "bad printed", "bad altered",
              "miss fixed", "miss open", "new"]
-    baseline = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
+    baseline = json.loads(file.read_text()) if file and file.exists() else {}
     worse = False
     for kind in order + ["words"] + sorted(k for k in counts if ":" in k):
         was = baseline.get(kind)
@@ -249,8 +270,8 @@ def main() -> None:
     if args.list:
         for row in listing[args.list]:
             print("\t".join(row))
-    if args.update_baseline and not (args.decisions or args.labels):
-        BASELINE.write_text(json.dumps({k: counts[k] for k in sorted(counts)}, indent=1) + "\n")
+    if args.update_baseline:
+        file.write_text(json.dumps({k: counts[k] for k in sorted(counts)}, indent=1) + "\n")
         print("baseline updated")
     elif worse:
         print("worse than the baseline on a guarded count", file=sys.stderr)
