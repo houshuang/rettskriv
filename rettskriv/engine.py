@@ -78,7 +78,8 @@ BIBLE_BOOKS = {"Mos", "Jos", "Dom", "Sam", "Kong", "Kg", "Krøn", "Esr", "Neh", 
                "Col", "Thess", "Tess", "Tim", "Tit", "Hebr", "Ebr", "Jak", "Pet", "Petr", "Jud", "Aab", "Åp"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
                 "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
-                "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige"}  # den Høiestes Kraft: God
+                "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige",  # den Høiestes Kraft: God
+                "stortinget", "stortingets", "odelstinget", "odelstingets"}  # the parliament
 
 
 @dataclass

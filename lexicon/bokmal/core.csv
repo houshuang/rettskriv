@@ -759,3 +759,20 @@ luk,=,nextany=ke|kes|ker|ket|kede,split word: luk-ke,unchanged-words
 luk,lukk,,"luk op; the Gospel (Luk. 10) is decided before the lexicon",unchanged-words
 tæl,=,nextany=l|le|ler|les|ling,split word: tæl-le,unchanged-words
 tæl,tell,,imperative of tælle,unchanged-words
+# Participles in -ede: -et as a verb or after være, -ede before the noun it describes
+skikkede,=,next=stepper|søndenfjeldske|jordbund|neb|mænd,before its noun,recheck-20261215
+skikkede,skikket,,"ere skikkede til, skikkede sig vel, skikkede Bud",recheck-20261215
+beskjæftigede,beskjeftigede,next=høfolk|arbeidere,before its noun,recheck-20261215
+beskjæftigede,beskjeftiget,,,recheck-20261215
+ladede,=,next=skibe|baad|baade|vogne,before its noun,recheck-20261215
+ladede,ladet,,,recheck-20261215
+lægte,legt,prev=ere|er|snart,participle: healed,recheck-20261215
+lægte,legte,,past of læge,recheck-20261215
+forfærdige,=,prev=som|eller|maade,plural present,recheck-20261215
+forfærdige,forferdige,,infinitive,recheck-20261215
+forjætted,=,prev=det,det forjætted' Land: forjettede,recheck-20261215
+forjætted,forjettet,,,recheck-20261215
+sled,=,next=smed,reading drill,recheck-20261215
+sled,slet,,past of slide,recheck-20261215
+foder,=,nextbreak=fór,cited as the old form,recheck-20261215
+foder,fôr,,fodder,recheck-20261215

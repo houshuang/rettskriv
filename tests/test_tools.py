@@ -8,7 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tools import gold  # noqa: E402
+from rettskriv.archaism import Archaism  # noqa: E402
+from rettskriv.bank import Bank  # noqa: E402
+from tools import gold, ingest  # noqa: E402
 
 
 class Gold(unittest.TestCase):
@@ -24,6 +26,19 @@ class Gold(unittest.TestCase):
         self.assertEqual(gold.baseline_file(False, False), gold.BASELINE)
         self.assertEqual(gold.baseline_file(True, True), gold.BASELINE_BUILT)
         self.assertIsNone(gold.baseline_file(True, False))
+
+
+class Ingest(unittest.TestCase):
+    def test_a_verified_target_may_be_rare(self):
+        bank, archaism = Bank("nob"), Archaism("nob")
+        for word in ("kristelige", "sedvanligvis", "odelstinget"):
+            self.assertFalse(ingest.modern(bank, archaism, word), word)
+            self.assertTrue(ingest.modern(bank, archaism, word, rare=True), word)
+        self.assertFalse(ingest.modern(bank, archaism, "christelige", rare=True))
+
+    def test_no_row_rejects_a_target_the_bank_has(self):
+        for lang in ingest.FOLDER:
+            self.assertEqual(ingest.stale_rejections(lang), [], lang)
 
 
 if __name__ == "__main__":

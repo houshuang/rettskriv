@@ -196,6 +196,22 @@ class OldFormsThatAreAlsoWords(unittest.TestCase):
         self.assertEqual(modern("se til Himmelen, og tæl Stjernerne"), "se til himmelen, og tell stjernene")
 
 
+class RejectedTargets(unittest.TestCase):
+    """Right targets once refused because the word is rare in modern text."""
+
+    def test_rare_words_are_respelled(self):
+        self.assertEqual(modern("den christelige Tro"), "den kristelige tro")
+        self.assertEqual(modern("Det kan hænde, at"), "Det kan hende, at")
+        self.assertEqual(modern("soleids er det", engine=NNO), "soleis er det")
+        self.assertEqual(modern("da valgte Storthinget en Konge"), "da valgte Stortinget en konge")
+
+    def test_a_participle_before_its_noun_keeps_ede(self):
+        self.assertEqual(modern("Skibe, ladede med gode Varer"), "Skip, ladet med gode varer")
+        self.assertIn("ladede skip", modern("de tungt ladede Skibe"))
+        self.assertIn("er skikket til", modern("de ere skikkede til at flyve"))
+        self.assertIn("skikkede menn", modern("til Strid vel skikkede Mænd"))
+
+
 class SourceLines(unittest.TestCase):
     def test_titles_in_a_source_line_stay_as_printed(self):
         NOB.nouncaps = True
