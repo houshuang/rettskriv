@@ -210,6 +210,23 @@ class RejectedTargets(unittest.TestCase):
         self.assertIn("ladede skip", modern("de tungt ladede Skibe"))
         self.assertIn("er skikket til", modern("de ere skikkede til at flyve"))
         self.assertIn("skikkede menn", modern("til Strid vel skikkede Mænd"))
+        self.assertIn("best skikkede til", modern("de mest nyttige og bedst skikkede til at vække"))
+        self.assertIn("bekranset med", modern("eller bekrandsede med Laurbær"))
+
+    def test_haende_after_ved_or_paa_is_not_happen(self):
+        self.assertIn("ved Hænde", modern("Selv tage mig ved Hænde, Og lede mig"))
+        self.assertIn("på hænde", modern("rende paa hænde og hende"))
+        self.assertIn("i hende", modern("med sin Øxe i Hænde"))
+
+    def test_anseet_meaning_considering_stays_as_printed(self):
+        self.assertIn(", anseet en", modern("vanskelig at lære udenad, anseet en Trediedeel deraf er indcirklet"))
+        self.assertIn("en ansett mann", modern("han var en anseet Mand"))
+
+    def test_a_predicate_participle_takes_no_ede(self):
+        self.assertIn("tjeldet", modern("blev Skaalens Vægge tjældede eller klædte med Tjæld"))
+
+    def test_an_elided_comparative_stays_as_printed(self):
+        self.assertIn("vænar'", modern("det, som er vænar' en Brud", engine=NNO))
 
 
 class SourceLines(unittest.TestCase):

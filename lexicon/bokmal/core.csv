@@ -761,6 +761,7 @@ tæl,=,nextany=l|le|ler|les|ling,split word: tæl-le,unchanged-words
 tæl,tell,,imperative of tælle,unchanged-words
 # Participles in -ede: -et as a verb or after være, -ede before the noun it describes
 skikkede,=,next=stepper|søndenfjeldske|jordbund|neb|mænd,before its noun,recheck-20261215
+skikkede,=,prev=bedst,definite: de bedst skikkede,recheck-20261215
 skikkede,skikket,,"ere skikkede til, skikkede sig vel, skikkede Bud",recheck-20261215
 beskjæftigede,beskjeftigede,next=høfolk|arbeidere,before its noun,recheck-20261215
 beskjæftigede,beskjeftiget,,,recheck-20261215
@@ -776,3 +777,9 @@ sled,=,next=smed,reading drill,recheck-20261215
 sled,slet,,past of slide,recheck-20261215
 foder,=,nextbreak=fór,cited as the old form,recheck-20261215
 foder,fôr,,fodder,recheck-20261215
+hænde,=,prev=ved|paa,"the hand (tage ved Hænde), or cited as a spelling",recheck-20261215
+hænde,hende,,"happen, or i Hænde = i hende",recheck-20261215
+bekrandsede,bekranset,next=med,participle after its noun,recheck-20261215
+bekrandsede,bekransede,,adjective,recheck-20261215
+anseet,=,prevbreak;next=en,considering (that),recheck-20261215
+anseet,ansett,,regarded,recheck-20261215
