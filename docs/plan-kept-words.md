@@ -1,0 +1,247 @@
+# Analysis and plan: old spellings that Rettskriv leaves unchanged
+
+16 December 2026. Written for an agent that has not seen the earlier work and is asked to evaluate the plan.
+It refines stages 3–6 of [`spec-unchanged-words.md`](spec-unchanged-words.md). Where the two differ, this
+document is the newer proposal. **Nothing here is approved.**
+
+Labels: **[measured]** was counted or judged on the data, **[estimate]** is calculated from measurements,
+**[assumption]** has not been tested.
+
+## 1. Decision requested
+
+Approve a first audit wave of 987 frequent bokmål forms, with the go/no-go rules in section 6. Later waves
+and the sentence-level work depend on what it shows. It needs no paid API and publishes nothing.
+
+## 2. Background
+
+Rettskriv turns the spelling of old Norwegian school books into modern bokmål or nynorsk. It is
+deterministic: a lexicon, spelling rules, a bank of modern words, and stored answers from a decision model.
+Læreplanatlas shows the result as a reading switch on 73 books: 2.82 million bokmål words and 0.30 million
+nynorsk. About 1.02 million of them are changed. [measured]
+
+The owner's governing rule is **never change the meaning**. Leaving a word as printed is always allowed.
+Earlier rounds optimised for that, and the last full review found 14 meaning errors in 17,232 changes
+(0.081%). [measured] They did not check the unchanged words systematically, so lines such as «gut», «ræven»
+and «sandt» remain.
+
+## 3. What is known
+
+### Size of the problem
+
+Codex and Opus independently judged 3,000 unchanged words, drawn by group and weighted back to the library.
+A word counts as wrong when both say so. Two thirds form the open sample. One third is set aside, and nobody
+who writes lexicon rows may read it.
+
+- Before the fixes of stage 2, about 62,000 bokmål words (2.2%) were wrong in the open sample and 59,900
+  in the set-aside sample. After them: 60,800 and 58,000. [estimate]
+- A bootstrap of the open sample gives 55,000–70,000. `tools/kept.py` prints a wider ±16,000, because it
+  adds uncertainty for large groups in which no error was seen.
+- The figure depends on the reviewers: Opus alone gives 67,000 and Codex alone 86,000.
+- Nynorsk is about 1.8%, but from only 52 wrong words. This plan does not rely on that figure.
+
+### Where the wrong words are
+
+| Why the word was kept (bokmål, before stage 2) | Wrong in open sample | Estimated wrong words | Share |
+|---|---:|---:|---:|
+| Keep row, form not in the word bank | 122 of 467 | 21,900 | 35% |
+| Keep row with a recorded reason | 48 of 113 | 15,800 | 25% |
+| Keep row, modern word that the rules can respell | 74 of 200 | 6,700 | 11% |
+| No decision was reached | 34 of 133 | 6,600 | 11% |
+| Keep row, modern word | 8 of 153 | 4,500 | 7% |
+| Modern word the rules can respell, no row | 12 of 180 | 2,500 | 4% |
+| Other groups | 66 of 486 | 4,100 | 7% |
+
+A keep row is a lexicon row that fixes a form as printed in every sentence.
+
+### Why they were kept
+
+The original audit brief says "When in doubt, keep", shows at most three passages, and turns every
+"depends on context" verdict into a keep. The result is 30,554 keep rows out of 57,757 audited bokmål
+forms. **Running the same brief again would probably reproduce the same keeps.** [assumption, but the main
+design constraint]
+
+### How far an audit of keep rows can reach
+
+Forms in the first three groups, by number of uses in the library:
+
+| Forms used at least | Forms | Passages, up to 8 per form | Share of all wrong bokmål words |
+|---:|---:|---:|---:|
+| 50 times | 390 | 3,120 | 30% |
+| 20 times | 987 | 7,896 | 41% |
+| 10 times | 2,071 | 16,568 | 50% |
+| 5 times | 4,332 | 30,988 | 59% (95% interval 52–65%) |
+| 1 time | 25,460 | 64,952 | 71% |
+
+These shares are ceilings, not expected gains. If half of all wrong words are to go, an audit of forms used
+5+ times must fix 85% of what it covers. No wave can reach that goal if many forms depend on the sentence.
+
+### Can the fixes be expressed?
+
+- The present ingest step accepts the reviewers' proposed form for 93% of the wrong words among the forms
+  used 5+ times. Gaps in the word bank are therefore a small problem. [measured]
+- The spelling rules generate the right form for only 46% of all wrong words. The auditor must be able to
+  write a form of its own; choosing from generated candidates would miss half. [measured]
+- Forms such as *vide* (vet/vite), *bede* (be/ber), *lede* (lete/lede) and *tør* (tør/tørr) depend on the
+  sentence. Of 17 covered forms sampled three or more times, 9 were right in some places and wrong in
+  others. Those are the commonest forms, so this does not give the share for the rest. **The share of
+  sentence-dependent forms is the main unknown.**
+
+### What stage 2 taught
+
+Stage 2 changed 1,726 words. Both reviewers had approved most of the forms beforehand in up to 24 passages.
+A blind check of every changed word still found three meaning errors (0.17%), all from a second reading of
+a common form: *hænde* as "hand" and *anseet* as "considering". Approving a form does not replace checking
+its output.
+
+## 4. Options
+
+| Option | Can reach at most | Main advantage | Main drawback |
+|---|---|---|---|
+| A. Stop here | 2% fixed | No new risk | About 60,000 old spellings remain |
+| B. Audit forms used 20+ times | 41% | 987 forms; quick answer to the main unknown | Cannot halve the errors alone |
+| C. Audit forms used 5+ times | 59% | Most of the reachable gain | Four times the forms for 18 points more |
+| D. Audit every keep row in the three groups | 71% | Most complete for new books | 21,000 rare forms for 12 points more |
+| E. Ask the decision model about every kept word | Not measured | Uses the sentence, so it handles two readings | Needs candidates, which the rules lack for half; answers apply only to these texts |
+| F. Let a model rewrite whole passages | Not measured | Could also fix grammar | Breaks the deterministic, word-by-word design; changes are hard to check |
+
+**Recommendation: B, then C if B passes its checks, with E only for the forms the audit marks as
+sentence-dependent.** D can wait until new books show a need. F should be rejected.
+
+## 5. Trade-offs
+
+**Lexicon rows or stored answers.** A row helps every future book but must be right in every sentence. A
+stored answer fits one sentence but is lost when the text or the engine changes: the latest build already
+reports that only 9,678 of 11,516 stored answers (84%) still apply. Use rows for single readings and simple
+context rules, and stored answers for the rest.
+
+**More corrections or fewer meaning errors.** At 0.1% meaning errors, 30,000 new changes add about 30 wrong
+words; at the stage 2 rate of 0.17%, about 50. The existing million changes contain roughly 800 at the last
+measured rate. [estimate] The relative cost is low, but a changed meaning is worse than an old spelling, so
+the limit applies to the new changes alone.
+
+**Checking samples or everything.** For wave 1, judging every changed word is feasible: the Opus pass over
+stage 2's 1,726 words took three minutes and cost the equivalent of $6.57. The same check on 25,000 words
+would be about $95. [estimate] For large waves, check all places of forms with a known second reading and a
+random sample of the rest.
+
+**Which model does what.** Codex used 6% of its current limit on 16 December and Claude 63%, so Codex should
+audit and Opus verify. Both have also judged the measuring sample, so errors they share will not show. A
+third model family on 200 of the open words would test this cheaply.
+
+**Waiting or shipping now.** Merging stages 1 and 2 now makes the tools available but brings almost no
+visible gain. Waiting gives one combined review and one rebuild of the e-books. Recommendation: wait for
+wave 1, not for the whole plan.
+
+## 6. Plan
+
+### Step 0. Prepare
+
+- Write a new audit brief. Replace "when in doubt, keep" with four verdicts: one target everywhere; a
+  context rule; depends on the sentence, with its readings; keep, with a reason from a fixed list.
+- Show eight passages from different books and, where there is one, the current reason. State that the
+  reason may be wrong.
+- Test it on 60 forms: 30 known wrong from the open sample and 30 known right. Continue only if it finds at
+  least 24 of the first and proposes to change at most 1 of the second.
+
+### Step 1. Wave 1: 987 forms used 20+ times
+
+1. Codex audits. Opus verifies every proposed change without seeing Codex's reason. Disagreement means keep.
+2. Every context rule gets a failing test first, with an example of each reading.
+3. Replay the library. Both reviewers judge every changed word blind if there are at most 5,000. Otherwise
+   they judge all places of forms with a known second reading and a random 3,000 of the others.
+4. Correct what they find, then judge a fresh sample of 1,000 changes. Stage 2 skipped this repeat.
+
+Report the share of forms with one target, a context rule, dependence on the sentence, or a true keep.
+
+### Step 2. Decide about wave 2: 3,345 forms used 5–19 times
+
+| Result of wave 1 | Action |
+|---|---|
+| At least 60% of covered wrong words fixed, meaning errors within the limit | Run wave 2 the same way |
+| Fewer fixed, mainly because of sentence dependence | Do step 3 before wave 2 |
+| Fewer fixed, mainly because the models disagree | Revise the brief once and repeat 100 forms; stop if unchanged |
+| Meaning errors above the limit after correction | Withdraw the wave's rows and stop |
+
+### Step 3. Sentence-dependent forms
+
+- Offer the decision model the printed form and the readings recorded by the audit.
+- Choose the confidence threshold on one set of answers and test it on another.
+- First refresh or discard the 16% of stored answers that no longer apply, so old and new losses are not mixed.
+- Keep the spec's cap of $10. The first pilot must confirm the price.
+
+### Step 4. Later and separate
+
+*-ede* verbs, missing comparatives in the word bank, forms used fewer than five times, and nynorsk. Draw a
+larger nynorsk sample before planning work on it.
+
+## 7. Acceptance
+
+- **Gain.** At least half of the words judged wrong in the set-aside sample before stage 2 are corrected. Count how many of the
+  same sampled words are now right, instead of comparing two library totals. That gives a margin of about
+  ±10 points [estimate], so report the interval, not only pass or fail.
+- **Meaning.** At most 3 meaning errors in 3,000 new changes. Three in 3,000 is an observed 0.10%, but the
+  true rate could still be 0.29% (95% interval). Proving a true rate below 0.10% would need about 3,000
+  changes with no error, or far more with a few. State this in the report.
+- **Form.** At most 1% wrong inflection or invalid spelling.
+- **Regression.** `tools/gold.py` is no worse than either stored baseline, and all tests pass.
+- **Set-aside sample.** Read its totals once after wave 1 and once at the end. It has been read twice, as
+  totals only.
+
+Rebuilding the e-books, updating Læreplanatlas, merging and pushing each need the owner's approval.
+
+## 8. Cost and time
+
+| Work | Passages | API-equivalent cost of one Opus pass | Basis |
+|---|---:|---:|---|
+| Wave 1 | 7,896 | $21–30 | $2.70–3.80 per 1,000 judgements in stages 1 and 2 |
+| Wave 2 | 23,092 | $62–88 | Same |
+| Blind check of 5,000 changes | 5,000 | $19 | $3.80 per 1,000 |
+
+The work would run on subscriptions, so this is a measure of use, not an invoice. These are upper figures
+for the audit: one verdict per form needs less output than one per passage. Codex has no price in the
+ledger. At the measured speed (1,726 judgements in three minutes with five workers), an Opus pass takes about
+15 minutes for wave 1 and 40 for wave 2. Codex has not been timed cleanly, because the laptop slept during
+its run. Writing and testing context rules takes longer than the model calls and has not been estimated.
+
+## 9. Risks
+
+| Risk | Sign | Response |
+|---|---|---|
+| The new brief makes auditors too eager | Known-right forms change in step 0 | Stop before wave 1 |
+| Both models share a mistake | A third model disagrees systematically on the 200 words | Settle that word class against the word bank and dictionary |
+| A row suits these books but not new ones | More errors on books outside the library | Run `tools/sample_external.py` before merging |
+| Danish, Old Norse or quoted spelling is modernised | Changes inside labelled foreign or cited text | Respect the stored labels; add a test for each case |
+| Laptop sleep interrupts a run | The run log shows restarts | Use `sleepsafe.py`; completed packets are cached |
+
+## 10. Questions for the evaluator
+
+1. Is requiring agreement between two models the right definition of "wrong", given that Codex alone gives
+   86,000 and the two together 62,000?
+2. Is the test in step 0 strict enough to show that the new brief avoids the old bias towards keeping?
+3. Is 60% a sensible threshold for wave 2, when the overall goal needs about 85% of what 5+ covers or a
+   contribution from step 3?
+4. Should sentence-dependent forms come before wave 2 in any case, since the commonest forms seem to be the
+   ambiguous ones?
+5. Is "at most 3 in 3,000" acceptable when it cannot show a true rate below 0.10%?
+6. Is there a simpler route to most of the gain, for example only the 390 forms used 50+ times?
+
+Give a verdict (approve, approve with changes, or reject), the changes that must be made first, and any
+figure you could not reproduce.
+
+## 11. Reproducing the figures
+
+Work in `/Users/stian/src/rettskriv-unchanged-words`, branch `sh/rettskriv-unchanged-words`. `out/` is not
+in Git, so the review files exist only on this machine. **Do not open `out/kept/k1.held.*`.**
+
+```bash
+export RETTSKRIV_CORPUS=~/src/skard-state/library-editions/work
+python3 tools/kept.py report --name k1 --part open          # before stage 2; add --now for the current engine
+python3 out/kept/analyse.py                                 # groups, rules, bootstrap; prints sampled words
+python3 out/kept/analyse2.py                                # ambiguity, ingest acceptance, reviewer totals
+python3 out/kept/analyse3.py                                # coverage by number of uses
+python3 tools/gold.py; python3 tools/gold.py --labels --decisions
+python3 -m unittest discover -s tests
+```
+
+The blind check of stage 2 is in `out/kept/changed.jsonl`, `changed.codex.json` and `changed.opus.json`. The
+briefs are in `docs/briefs/`: `audit.md` (the old audit), `kept.md`, `recheck.md` and `targeted.md`.

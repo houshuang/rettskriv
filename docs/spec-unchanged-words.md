@@ -144,6 +144,8 @@ The corrected rows have not had a second blind review.
 
 ## Proposal for stage 3 (not approved)
 
+The fuller analysis and the current proposal are in [`plan-kept-words.md`](plan-kept-words.md).
+
 **Include keep rows that have a reason.** The rule above lets them stand, but both reviewers found 48 of
 113 sampled bokmål words in this group wrong, about 15,800 in the library. The reason often names a real
 second reading and then keeps the word everywhere: *skeer* is kept because of the spoons, and *Myg* so that
