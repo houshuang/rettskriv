@@ -1,7 +1,7 @@
 # Spec: the words Rettskriv leaves as printed
 
-Status: stages 1 and 2 approved 15 December 2026; stages 3–6 are not. Figures below were measured on
-main at `75d47d8`, before any change.
+Status: stages 1 and 2 are done (16 December 2026, see "Results of stages 1 and 2"); stages 3–6 are not
+approved. Figures below were measured on main at `75d47d8`, before any change.
 
 ## The problem
 
@@ -125,6 +125,44 @@ needs its own question, because it can mean «lovte» (promised) or «lovet» (p
 Generate comparatives and superlatives from adjectives in the bank. Accept a compound only
 when both parts and the joining letter are valid and stage 3 has approved it. Keep generated
 forms in a separate file, so they can be told apart from Norsk ordbank.
+
+## Results of stages 1 and 2
+
+Two reviewers (Codex and Opus) judged 3,000 unchanged words. A word counts as wrong when both say so.
+
+| Share of words wrongly unchanged | Before | After stage 2 |
+|---|---:|---:|
+| Bokmål, open part | 2.20% | 2.16% |
+| Bokmål, set-aside part | 2.13% | 2.06% |
+| Nynorsk, open part | 1.87% | 1.80% |
+| Nynorsk, set-aside part | 1.64% | 1.56% |
+
+Stage 2 changed 1,726 words (225 form pairs). The same two reviewers judged every one of them blind:
+1,663 were right to both. After checking the rest against the word bank and the text, three changed the
+meaning (0.17%): *hænde* twice and *anseet* once. They are corrected, with five other words of wrong form.
+The corrected rows have not had a second blind review.
+
+## Proposal for stage 3 (not approved)
+
+**Include keep rows that have a reason.** The rule above lets them stand, but both reviewers found 48 of
+113 sampled bokmål words in this group wrong, about 15,800 in the library. The reason often names a real
+second reading and then keeps the word everywhere: *skeer* is kept because of the spoons, and *Myg* so that
+it does not become «myk», when it should be «mygg».
+
+**Take the frequent forms in the three worst groups first.** The estimate assumes that frequent forms are
+wrong as often as the rest of their group.
+
+| Bokmål group | Forms used 5+ times | Share of the group's words | Estimated wrong words covered |
+|---|---:|---:|---:|
+| Keep row, no modern word | 2,790 | 65% | 14,200 |
+| Keep row with a reason | 1,315 | 88% | 13,900 |
+| Keep row, modern word, other spelling | 231 | 99% | 6,600 |
+
+These 4,336 forms hold about 34,700 of the estimated 60,800 wrong words. Keep rows for modern words with no
+other spelling come last: only 5% of that sample was wrong.
+
+The auditor gives one of three verdicts: one target everywhere, a context rule, or "depends on the sentence".
+The last kind (*tør*, *hug*, *arme*) goes to stage 4 with its readings written down.
 
 ## Finished when
 
