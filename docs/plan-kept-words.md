@@ -256,6 +256,21 @@ its run. Writing and testing context rules takes longer than the model calls and
 Give a verdict (approve, approve with changes, or reject), the changes that must be made first, and any
 figure you could not reproduce.
 
+## Wave 1 results (21 December 2026)
+
+- **Step 0 passed:** 23 of 27 known-wrong forms found (10 as sentence-dependent), 0 of 99 known-right
+  forms changed, 0 of 15 two-reading forms given one target.
+- **Audit:** 1,203 forms (158 curated). 156 fixes verified by Opus, 42 refused, 265 sentence-dependent, the
+  rest kept with a reason. Curated keeps overturned: *løn, skudt, saaes, lee*.
+- **Blind check of every change** (12,477 words, both reviewers): the faults were «f. Ex.» capitalised,
+  syllable-split words, forms cited beside their modern ones, other readings (bird calls, the spitz dog,
+  «paa bleg») and shifted meanings (*vistnok, adskillige, adspredte*, now kept). After the fixes, 8 of 11,177
+  judged changes are meaning errors to both reviewers (0.07%; Wilson 95% upper bound about 0.14%), all forms
+  cited in grammar lessons. Keeping mid-confidence example blocks as printed would fix six of them but loses
+  200 correct gold changes, so they stay.
+- *gives → gis* (Codex alone) and *gavner → gagner* (Opus alone) stay: «det gis» keeps the meaning, and
+  *gavne* is not in Norsk ordbank.
+
 ## 11. Reproducing the figures
 
 Work in `/Users/stian/src/rettskriv-unchanged-words`, branch `sh/rettskriv-unchanged-words`. `out/` is not
