@@ -46,6 +46,11 @@ class Ingest(unittest.TestCase):
         self.assertEqual([r[0] for r in kept], ["gut"])
         self.assertEqual([r[0] for r in held], ["vide"])
 
+    def test_held_rows_are_kept_per_round_outside_the_packet_folder(self):
+        path = ingest.held_path("nob", 7)
+        self.assertNotEqual(path.parent, ingest.AUDIT)  # packets() reads every .tsv in AUDIT
+        self.assertNotEqual(path, ingest.held_path("nob", 6))
+
     def test_no_row_rejects_a_target_the_bank_has(self):
         for lang in ingest.FOLDER:
             self.assertEqual(ingest.stale_rejections(lang), [], lang)

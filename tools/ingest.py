@@ -11,7 +11,7 @@ sentence-> the same: the right form depends on the sentence; the readings wait f
            stored answer from the decision model (tools/resolve.py)
 Rows for a form that a curated file (core, context, homograph, names) already covers do
 not reach audit.csv, because the curated file wins; they are listed in
-out/audit/curated-<lang>.tsv for a reviewer to fold into that file by hand.
+out/audit/held/curated-<lang>-r<round>.tsv for a reviewer to fold into that file by hand.
 Verification verdicts: results/verify-*.tsv (id, agree, target, note).
 
 --round N merges one audit round into the committed audit.csv: rows of that round
@@ -82,6 +82,11 @@ def stale_rejections(lang: str) -> list[tuple[str, str]]:
     with open(ROOT / "lexicon" / FOLDER[lang] / "audit.csv", newline="", encoding="utf-8") as handle:
         rows = [(r["source"], REJECTED.match(r["note"])) for r in csv.DictReader(handle) if r["target"] == "="]
     return [(source, m.group(1)) for source, m in rows if m and all(bank.common(w) for w in m.group(1).split())]
+
+
+def held_path(lang: str, round_: int | None) -> Path:
+    """Where rows for curated forms wait: outside AUDIT, whose every .tsv is a packet."""
+    return AUDIT / "held" / f"curated-{lang}-r{round_ if round_ is not None else 'all'}.tsv"
 
 
 def packets() -> dict[str, dict]:
@@ -190,10 +195,12 @@ def main() -> None:
                 curated |= {r["source"].lower() for r in csv.DictReader(handle) if r["source"]}
         rows, held = split_curated(rows, curated)
         if held:
-            with open(AUDIT / f"curated-{lang}.tsv", "w", encoding="utf-8") as handle:
+            target = held_path(lang, args.round)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with open(target, "w", encoding="utf-8") as handle:
                 handle.write("source\ttarget\twhen\tnote\torigin\n")
                 handle.writelines("\t".join(row) + "\n" for row in held)
-            print(lang, len(held), "rows for curated forms ->", AUDIT / f"curated-{lang}.tsv")
+            print(lang, len(held), "rows for curated forms ->", target)
         if marker:
             with open(path, newline="", encoding="utf-8") as handle:
                 old = [tuple(r[k] for k in ("source", "target", "when", "note", "origin")) for r in csv.DictReader(handle)]
