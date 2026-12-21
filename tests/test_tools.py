@@ -36,6 +36,16 @@ class Ingest(unittest.TestCase):
             self.assertTrue(ingest.modern(bank, archaism, word, rare=True), word)
         self.assertFalse(ingest.modern(bank, archaism, "christelige", rare=True))
 
+    def test_a_sentence_verdict_keeps_the_form_and_records_its_readings(self):
+        self.assertEqual(ingest.keep_note("sentence", "vet | vite", "verb"), "sentence: vet | vite verb")
+        self.assertEqual(ingest.keep_note("keep", "", "name"), "keep: name")
+
+    def test_rows_for_curated_forms_are_held_for_review_not_dropped(self):
+        rows = [("vide", "vet", "", "", "a"), ("gut", "gutt", "", "", "a")]
+        kept, held = ingest.split_curated(rows, {"vide"})
+        self.assertEqual([r[0] for r in kept], ["gut"])
+        self.assertEqual([r[0] for r in held], ["vide"])
+
     def test_no_row_rejects_a_target_the_bank_has(self):
         for lang in ingest.FOLDER:
             self.assertEqual(ingest.stale_rejections(lang), [], lang)

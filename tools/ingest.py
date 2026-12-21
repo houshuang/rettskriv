@@ -7,6 +7,11 @@ fix     -> the auditor's target, if every word of it is in the bank and an indep
            readers chose (kristelige, sedvanligvis, soleis)
 keep    -> "=" (leave as printed)
 context -> "=" with the readings in the note, until a context rule is written
+sentence-> the same: the right form depends on the sentence; the readings wait for a
+           stored answer from the decision model (tools/resolve.py)
+Rows for a form that a curated file (core, context, homograph, names) already covers do
+not reach audit.csv, because the curated file wins; they are listed in
+out/audit/curated-<lang>.tsv for a reviewer to fold into that file by hand.
 Verification verdicts: results/verify-*.tsv (id, agree, target, note).
 
 --round N merges one audit round into the committed audit.csv: rows of that round
@@ -59,6 +64,15 @@ def modern(bank: Bank, archaism: Archaism, word: str, rare: bool = False) -> boo
         ):
             return True
     return False
+
+
+def keep_note(kind: str, target: str, note: str) -> str:
+    return f"{kind}: {target} {note}".strip() if target else f"{kind}: {note}".strip()
+
+
+def split_curated(rows: list[tuple], curated: set[str]) -> tuple[list[tuple], list[tuple]]:
+    """Rows audit.csv may hold, and rows for forms a curated file covers (held for review)."""
+    return [r for r in rows if r[0] not in curated], [r for r in rows if r[0] in curated]
 
 
 def stale_rejections(lang: str) -> list[tuple[str, str]]:
@@ -139,13 +153,12 @@ def main() -> None:
             note = (verdict.get("note") or "").strip().replace("\n", " ")
             if kind == "ok":
                 target = (item.get("to") or "").lower()
-            elif kind in ("keep", "context") and (
-                grammar.weak_past(source) or kind == "context" and grammar.grammar_candidate(source)
+            elif kind in ("keep", "context", "sentence") and (
+                grammar.weak_past(source) or kind != "keep" and grammar.grammar_candidate(source)
             ):
                 continue  # the grammar rules decide these by context (-ede past or adjective)
-            elif kind in ("keep", "context"):
-                note = f"{kind}: {target} {note}".strip() if target else f"{kind}: {note}".strip()
-                target = "="
+            elif kind in ("keep", "context", "sentence"):
+                note, target = keep_note(kind, target, note), "="
             elif kind != "fix":
                 continue
             if target != "=":
@@ -175,7 +188,12 @@ def main() -> None:
                 continue
             with open(other) as handle:
                 curated |= {r["source"].lower() for r in csv.DictReader(handle) if r["source"]}
-        rows = [row for row in rows if row[0] not in curated]
+        rows, held = split_curated(rows, curated)
+        if held:
+            with open(AUDIT / f"curated-{lang}.tsv", "w", encoding="utf-8") as handle:
+                handle.write("source\ttarget\twhen\tnote\torigin\n")
+                handle.writelines("\t".join(row) + "\n" for row in held)
+            print(lang, len(held), "rows for curated forms ->", AUDIT / f"curated-{lang}.tsv")
         if marker:
             with open(path, newline="", encoding="utf-8") as handle:
                 old = [tuple(r[k] for k in ("source", "target", "when", "note", "origin")) for r in csv.DictReader(handle)]

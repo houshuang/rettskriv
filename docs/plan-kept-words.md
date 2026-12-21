@@ -12,6 +12,34 @@ Labels: **[measured]** was counted or judged on the data, **[estimate]** is calc
 Approve a first audit wave of 987 frequent bokmål forms, with the go/no-go rules in section 6. Later waves
 and the sentence-level work depend on what it shows. It needs no paid API and publishes nothing.
 
+## Revisions after the review (21 December 2026)
+
+An independent review (16 December) approved the plan with changes. Its figures were checked and hold.
+These revisions replace the matching parts of sections 6 and 7:
+
+- **Curated forms.** 128–158 wave-1 forms sit in `core.csv`, `homograph.csv` or `context.csv`, which win
+  over `audit.csv`. `tools/ingest.py` used to drop their rows silently. It now lists them in
+  `out/audit/curated-<lang>.tsv`, so those files can be edited by hand, with tests.
+- **Verdicts.** The new brief ([`briefs/audit-kept.md`](briefs/audit-kept.md)) has `fix`, `sentence`
+  (with readings) and `keep` with a reason from a fixed list. Ingest records `sentence` as a keep row
+  carrying its readings, ready for the decision model.
+- **Abbreviations.** *Ex* in «f. Ex.» and «t. Ex.» becomes «eks»; other abbreviations stay as printed.
+- **Step 0.** Test the whole chain (Codex audits, Opus verifies in
+  [`briefs/verify-kept.md`](briefs/verify-kept.md)) with `tools/kept_audit.py calibrate`: 27 forms
+  known wrong, 99 known right and 15 with two readings of the size the wave handles.
+  - "Found" means a verified fix with the expected target, or `sentence` with that target among its
+    readings.
+  - Any verified fix of a known-right or two-reading form is examined before going on.
+  - The test is in-sample: both models also judged the open sample.
+- **Meaning check.** In blind checks of changed words, a meaning flag from either reviewer is
+  examined. The acceptance check is a fresh 3,000 changes drawn after the corrections. With a limit of 3,
+  a wave with a true rate of 0.10% fails about 35% of the time, and one at 0.17% passes about 25%.
+- **Wave 2 and sentence-dependent forms.** Draw a new unchanged-word sample after wave 1, because the
+  rule writers have seen the open one, and decide wave 2 on its gain per group. Pilot the
+  sentence-dependent forms right after wave 1. Take forms used 10–19 times before those used 5–9.
+- **Context rules** must be general, not fitted to one occurrence. The *anseet* rule is one to widen.
+- **Wave 1 size.** Counted by total uses across groups, wave 1 has 1,203 forms, not 987.
+
 ## 2. Background
 
 Rettskriv turns the spelling of old Norwegian school books into modern bokmål or nynorsk. It is
