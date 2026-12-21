@@ -121,7 +121,8 @@ class KeptSpellings(unittest.TestCase):
         self.assertEqual(modern("i Byens Gader"), "i byens gater")
 
     def test_kept_old_or_ambiguous_spelling_keeps_its_capital(self):
-        self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
+        self.assertEqual(modern("for Eenhver"), "for Eenhver")          # an old spelling, kept
+        self.assertEqual(modern("en flink Gut"), "en flink gutt")       # since the kept-word audit (round 6)
 
     def test_a_kept_word_takes_å_for_aa(self):
         self.assertEqual(modern("han kom maaske endogsaa"), "han kom måske endogså")
@@ -160,6 +161,114 @@ class LexiconRows(unittest.TestCase):
         self.assertEqual(modern("han arbejdede"), "han arbeidet")
         self.assertEqual(modern("Ja, bare sig det"), "Ja, bare si det")
         self.assertEqual(modern("han satte sig ned"), "han satte seg ned")
+
+
+class OldFormsThatAreAlsoWords(unittest.TestCase):
+    """pas, slip, luk and tæl: the bank or an old keep row took them for modern words."""
+
+    def test_pas(self):
+        self.assertEqual(modern("og pas nøie paa, at"), "og pass nøye på, at")
+        self.assertEqual(modern("Pas paa!"), "Pass på!")
+        self.assertEqual(modern("Har du Pas?"), "Har du pass?")
+        self.assertEqual(modern("Den kom saa pas langt"), "Den kom så pass langt")
+
+    def test_pas_in_french_and_in_a_split_word_stays(self):
+        self.assertIn("conçois pas", modern("Et je ne conçois pas, qu’on s’en puisse"))
+        self.assertIn("trouvent pas", modern("et qui ne se trouvent pas dans le corps"))
+        self.assertIn("n'ont pas", modern("actes diplomatiques qui n'ont pas encore vu"))
+        self.assertIn("pas-se", modern("de maa pas-se paa", nouncaps=False))
+        self.assertIn("pas se", modern("Si den den tid pas se de hun be dre paa", nouncaps=False))
+
+    def test_slip(self):
+        self.assertEqual(modern("Slip mig ind!"), "Slipp meg inn!")
+        self.assertEqual(modern("han maatte give Slip paa Skib"), "han måtte gi slipp på skip")
+
+    def test_luk(self):
+        self.assertEqual(modern("Luk op, luk op!"), "Lukk opp, lukk opp!")
+        self.assertEqual(modern("og luk din Dør"), "og lukk din dør")
+
+    def test_luk_the_gospel_and_in_a_split_word_stays(self):
+        self.assertIn("Luk. 10", modern("som der staar i Luk. 10, 25"))
+        self.assertIn("(Luk 15)", modern("trænge til Omvendelse. (Luk 15)"))
+        self.assertIn("dø ren luk kes", modern("dø ren luk kes", nouncaps=False))
+
+    def test_tæl(self):
+        self.assertEqual(modern("Tæl dem nu!"), "Tell dem nå!")
+        self.assertEqual(modern("se til Himmelen, og tæl Stjernerne"), "se til himmelen, og tell stjernene")
+
+
+class RejectedTargets(unittest.TestCase):
+    """Right targets once refused because the word is rare in modern text."""
+
+    def test_rare_words_are_respelled(self):
+        self.assertEqual(modern("den christelige Tro"), "den kristelige tro")
+        self.assertEqual(modern("Det kan hænde, at"), "Det kan hende, at")
+        self.assertEqual(modern("soleids er det", engine=NNO), "soleis er det")
+        self.assertEqual(modern("da valgte Storthinget en Konge"), "da valgte Stortinget en konge")
+
+    def test_a_participle_before_its_noun_keeps_ede(self):
+        self.assertEqual(modern("Skibe, ladede med gode Varer"), "Skip, ladet med gode varer")
+        self.assertIn("ladede skip", modern("de tungt ladede Skibe"))
+        self.assertIn("er skikket til", modern("de ere skikkede til at flyve"))
+        self.assertIn("skikkede menn", modern("til Strid vel skikkede Mænd"))
+        self.assertIn("best skikkede til", modern("de mest nyttige og bedst skikkede til at vække"))
+        self.assertIn("bekranset med", modern("eller bekrandsede med Laurbær"))
+
+    def test_haende_after_ved_or_paa_is_not_happen(self):
+        self.assertIn("ved Hænde", modern("Selv tage mig ved Hænde, Og lede mig"))
+        self.assertIn("på hænde", modern("rende paa hænde og hende"))
+        self.assertIn("i hende", modern("med sin Øxe i Hænde"))
+
+    def test_anseet_meaning_considering_stays_as_printed(self):
+        self.assertIn(", anseet en", modern("vanskelig at lære udenad, anseet en Trediedeel deraf er indcirklet"))
+        self.assertIn("en ansett mann", modern("han var en anseet Mand"))
+
+    def test_a_predicate_participle_takes_no_ede(self):
+        self.assertIn("tjeldet", modern("blev Skaalens Vægge tjældede eller klædte med Tjæld"))
+
+    def test_curated_keeps_overturned_by_the_kept_word_audit(self):
+        self.assertIn("skutt ut", modern("Baaden blev skudt ud"))
+        self.assertIn("lys sås", modern("intet Lys saaes"))
+        self.assertIn("lønn", modern("han fik sin Løn"))
+        self.assertIn("i Løn", modern("og Hjertets tause Hymne steg i Løn."))
+        self.assertIn("å le", modern("de begyndte at lee"))
+        self.assertIn("Lee", modern("Generalen Lee kom"))
+
+    def test_wave1_blind_review(self):
+        self.assertIn("gut ter", modern("Ser du de ra ske gut ter"))
+        self.assertIn("smuk ke", modern("man ge smuk ke san ge"))
+        self.assertIn("flok ker", modern("I sto re flok ker fly er de"))
+        self.assertIn("lab ber", modern("bamsen har lab ber."))
+        self.assertIn("tin dre", modern("og stjer nen tin dre de."))
+        self.assertIn("va ske", modern("maa jeg va ske di ne kop per"))
+        self.assertIn("-ske", modern("Ør-ske, Ild-ske."))
+        self.assertIn("Gud skje lov", modern("Gud ske Lov!"))
+        self.assertIn("bjerg (berg)", modern("led (lei), bjerg (berg), nøgel"))
+        self.assertIn("Bjerg, norsk", modern("Bjerg, norsk: berg."))
+        self.assertIn("gavn (gagn)", modern("lave (lage), gavn (gagn), birk"))
+        self.assertIn("Syndernes Gud", modern("Syndernes Gud: den Gud som tager imod"))
+        self.assertIn("syndenes forlatelse", modern("til Syndernes Forladelse"))
+        self.assertIn("på bleg", modern("lægges det paa bleg — helst paa marken"))
+        self.assertIn("min Sandt", modern("jeg skal min Sandt betale ham"))
+        self.assertIn("tallrikt besøkte", modern("paa talrig besøgte Skoler"))
+        self.assertIn("Gak-ak, gak-ak", modern("hønen siger: „Gak-ak, gak-ak! jeg skal"))
+        self.assertIn("Ak—arr", modern("Jeg lokker. «Ak—arr!» svarer hønen"))
+        self.assertIn("slu ske", modern("Den lil le slu ske."))
+        self.assertIn("M.ske", modern("et slu M.ske, et blyt B."))
+        self.assertIn("Akk", modern("Ak, min Gud!"))
+        self.assertIn("vistnok", modern("Der gives vistnok flere Maader"))
+        self.assertIn("adskillige", modern("naar I falde i adskillige Fristelser"))
+        self.assertIn("adspredte", modern("de væbnede Jyder adspredte han"))
+        self.assertIn("f. eks.", modern("i de varme Lande f. Ex. Muskat"))
+        self.assertIn("F. eks. Hvo", modern("F. Ex. Hvo frelste det israelitiske Folk"))
+        self.assertTrue(modern("Ex. Rebekka. 1 Mos. B. 24.").startswith("Eks. Rebekka"))
+        self.assertIn("De ler", modern("(De lee allesammen.)"))
+        self.assertIn("lee på seg", modern("saa tog hun til at lee paa sig"))
+        self.assertIn("i lys og løn", modern("Kjære Gud, i Lys og Løn.").lower())
+        self.assertIn("lige loddrette", modern("først lige vandrette saa lige lodrette Linier"))
+
+    def test_an_elided_comparative_stays_as_printed(self):
+        self.assertIn("vænar'", modern("det, som er vænar' en Brud", engine=NNO))
 
 
 class SourceLines(unittest.TestCase):

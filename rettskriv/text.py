@@ -89,6 +89,8 @@ def abbreviation(tokens: list[Token], index: int) -> str:
     text = "".join(t.text for t in tokens[max(0, index - 6):index])
     if re.search(r"(?<!\w)ɔ\s*:\s*$", text):
         return "that is"
+    if tokens[index].text.lower() in ("ex", "eks") and re.search(r"(?<!\w)[fFtT]\.\s*$", text):
+        return "that is"  # f. Ex., t. Eks.: for example
     unit = re.search(r"\d\s*(?:[½¼¾]\s*)?([A-Za-zß]{1,4})\.\s*$", text)
     return "unit" if unit and unit.group(1).lower() in UNITS else ""
 

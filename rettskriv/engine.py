@@ -76,9 +76,12 @@ BIBLE_BOOKS = {"Mos", "Jos", "Dom", "Sam", "Kong", "Kg", "Krøn", "Esr", "Neh", 
                "Hab", "Zach", "Sak", "Mal", "Tob", "Sir", "Visd", "Makk", "Matth", "Matt", "Mat", "Mark", "Marc",
                "Luk", "Luc", "Joh", "Ap", "Apg", "Rom", "Kor", "Cor", "Gal", "Ef", "Eph", "Fil", "Phil", "Kol",
                "Col", "Thess", "Tess", "Tim", "Tit", "Hebr", "Ebr", "Jak", "Pet", "Petr", "Jud", "Aab", "Åp"}
+# modern forms written in lower case wherever the old one had a capital
+ALWAYS_LOWER = {"eks"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
                 "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
-                "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige"}  # den Høiestes Kraft: God
+                "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige",  # den Høiestes Kraft: God
+                "stortinget", "stortingets", "odelstinget", "odelstingets"}  # the parliament
 
 
 @dataclass
@@ -411,6 +414,8 @@ class Engine:
         if token.initial:
             return target[:1].upper() + target[1:]
         low = target.lower()
+        if low in ALWAYS_LOWER:
+            return low  # f. Ex. → f. eks.
         capital = target[:1].upper() + target[1:]
         # in a book that writes nouns in lower case, a capital mid-sentence marks a name
         if not self.nouncaps and token.lower not in CAPITAL_FUNCTION_WORDS:
@@ -604,8 +609,8 @@ class Engine:
             token.out = token.text
             token.reason = "name"
             return True
-        if token.text in BIBLE_BOOKS and i + 1 < len(tokens) and re.match(r"\.\s*\d", tokens[i + 1].text):
-            # a book of the Bible abbreviated before a number (Ps. 50, 2 Makk. 3)
+        if token.text in BIBLE_BOOKS and i + 1 < len(tokens) and re.match(r"\.?\s*\d", tokens[i + 1].text):
+            # a book of the Bible abbreviated before a number (Ps. 50, 2 Makk. 3, Luk 15)
             token.out = token.text
             token.reason = "literal"
             return True

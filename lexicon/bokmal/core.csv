@@ -100,7 +100,7 @@ ihjel,ihjel,,,core
 ligesom,likesom,,,core
 ligesaa,likeså,,,core
 lige,like,next=til|i|saa|ved|ned|ind|op|fra|hen|mod|for|ud|over|paa|ens|foran|udenfor|meget|med|bort|fuldt|store|siden|godt|gode|under|indtil|god|hjem|nær|efter|langt|mange|imod|glad|frem|nede|skjønne|fort|lange|lang|fast|forbi|koldt|stor|stille|hinanden|uden|klare|hel|som|naar|da|der|her|stort|vel|lidt|langs|igjennem|gjennem|igjen|saadan|saadanne|meste,just or equally,core
-lige,like,nexttags=adj|adj:part|adv;notnext=udstrakt,"equally/just before an adjective or adverb (lige klog, lige herved)",context:g4
+lige,like,nexttags=adj|adj:part|adv;notnext=udstrakt|lodrette|vandrette|lodret|vandret,"equally/just before an adjective or adverb (lige klog, lige herved)",context:g4
 lige,like,prev=sin|sine|din|dine|hans|min|uden|hinandens|hvis|dens,"noun: sin lige, uden lige = sin like, uten like",context:g4
 lige,like,prev=hinanden|hverandre|aldeles|temmelig|alle,"alike/equal predicate (hinanden lige, alle lige)",context:g4
 lige,=,,lige can mean straight (vokse lige; lige Linie),core
@@ -472,9 +472,9 @@ at,=,next=disses|dennes|dettes|hvis|hvilkes,at disses Løn: conjunction before a
 at,å,lower;nextlower;nexttags=verb:inf|verb:imp;nexthas=verb:inf,infinitive marker,core
 at,Å,initial;nextlower;nexttags=verb:inf|verb:imp;nexthas=verb:inf,infinitive marker,core
 at,å,lower;nextlower;prev=for|til|ved|om|af|paa|med|uden|istedenfor|istedetfor;nexthas=verb:inf;notnext=dette|denne|disse|han|hun|de|det|den|vi|jeg|du|man|der|hans|hendes|deres|dens|dets|sin|sit|sine|min|mit|mine|din|dit|dine|vor|vort|vore|nogen|noget|nogle|alle|ingen|en|et|i|saa|da|nu|naar|hvis|om|ikke,after a preposition before an infinitive,core
-at,å,lower;nextlower;next=aabenbare|aabne|aande|ældes|ændre|ære|aflede|afsætte|agte|antage|arbeide|bære|bande|bane|banke|berge|besætte|bibringe|bie|blaase|blæse|blande|bo|bøie|bringe|briste|burde|byde|bytte|conversere|dages|dele|deltage|digte|døve|drikke|drive|drukne|eie|elte|ende|enes|faae|fælde|færdes|falde|fange|fare|farve|faste|finde|fiske|fjerne|flamme|flette|fløite|fly|flytte|føde|føie|følge|føre|forene|forenes|forklæde|fornæmme|fornemme|forudsætte|frelse|fremme|fylke|gale|gifte|gjælde|gjætte|gjemme|gjette|glæde|grave|greie|gro|grønnes|grue|gylde|halte|hindre|hoppe|hovne|huse|hvile|ile|indsætte|kaldes|kappes|kaste|kjæmpe|kjende|kjendes|klæde|klage|klandre|klare|klemme|klinge|klippe|kløve|klukke|knappe|knytte|koge|komme|krabbe|kunne|kvæde|kvikne|lade|læge|længes|lænke|lære|lave|le|lede|lege|leie|lempe|lene|lette|leve|ligne|løfte|løse|lugte|lukke|lure|lykkes|lyse|lystre|lytte|maatte|mærke|mætte|melke|merke|mindes|miste|møde|more|muntre|naa|nære|nærme|ødsle|ofre|omgaaes|omtale|ønske|oprette|øse|oversætte|passe|passere|pibe|plante|pleie|pløie|presse|prøve|raade|raadne|ræke|række|ramme|rase|redde|rede|reise|rette|ringe|rive|ro|rømme|røre|rose|rulle|ruste|rydde|saare|sætte|sættes|samles|samtykke|sees|seire|sette|sige|signe|sigte|sikkre|sikre|skade|skifte|skille|skilles|skinne|skjælve|skjære|skjemte|skjønne|skose|skræmme|skrige|skue|skulle|skygge|skylde|slaa|smelde|smelte|smigre|smykke|snappe|snitte|sno|snu|snyde|spænde|sperre|spilde|spille|spire|spise|sprede|staa|stævne|stanse|stene|stige|stikke|stille|støtte|stride|strides|strømme|styre|styrte|sulte|svare|synes|tabe|tække|tændes|takke|tale|tiltale|tømre|tone|tørre|træde|træffes|trænges|trætte|traktere|trampe|treske|trives|tro|true|tulle|tvinge|ty|tygge|tynde|udsætte|undres|vække|vælte|vænte|være|vande|varme|veide|velte|vende|vente|verge|vide|vinde|virke|vise|visne|ydmyge|ynkes|ytre|yttre,"infinitive marker before an unambiguous infinitive (verbs that double as nouns/adjectives such as love, kristne, jævne, ægte, faa, ville left out or handled below)",context:g4
+at,å,lower;nextlower;next=aabenbare|aabne|aande|ældes|ændre|ære|aflede|afsætte|agte|antage|arbeide|bære|bande|bane|banke|berge|besætte|bibringe|bie|blaase|blæse|blande|bo|bøie|bringe|briste|burde|byde|bytte|conversere|dages|dele|deltage|digte|døve|drikke|drive|drukne|eie|elte|ende|enes|faae|fælde|færdes|falde|fange|fare|farve|faste|finde|fiske|fjerne|flamme|flette|fløite|fly|flytte|føde|føie|følge|føre|forene|forenes|forklæde|fornæmme|fornemme|forudsætte|frelse|fremme|fylke|gale|gifte|gjælde|gjætte|gjemme|gjette|glæde|grave|greie|gro|grønnes|grue|gylde|halte|hindre|hoppe|hovne|huse|hvile|ile|indsætte|kaldes|kappes|kaste|kjæmpe|kjende|kjendes|klæde|klage|klandre|klare|klemme|klinge|klippe|kløve|klukke|knappe|knytte|koge|komme|krabbe|kunne|kvæde|kvikne|lade|læge|længes|lænke|lære|lave|le|lee|lede|lege|leie|lempe|lene|lette|leve|ligne|løfte|løse|lugte|lukke|lure|lykkes|lyse|lystre|lytte|maatte|mærke|mætte|melke|merke|mindes|miste|møde|more|muntre|naa|nære|nærme|ødsle|ofre|omgaaes|omtale|ønske|oprette|øse|oversætte|passe|passere|pibe|plante|pleie|pløie|presse|prøve|raade|raadne|ræke|række|ramme|rase|redde|rede|reise|rette|ringe|rive|ro|rømme|røre|rose|rulle|ruste|rydde|saare|sætte|sættes|samles|samtykke|sees|seire|sette|sige|signe|sigte|sikkre|sikre|skade|skifte|skille|skilles|skinne|skjælve|skjære|skjemte|skjønne|skose|skræmme|skrige|skue|skulle|skygge|skylde|slaa|smelde|smelte|smigre|smykke|snappe|snitte|sno|snu|snyde|spænde|sperre|spilde|spille|spire|spise|sprede|staa|stævne|stanse|stene|stige|stikke|stille|støtte|stride|strides|strømme|styre|styrte|sulte|svare|synes|tabe|tække|tændes|takke|tale|tiltale|tømre|tone|tørre|træde|træffes|trænges|trætte|traktere|trampe|treske|trives|tro|true|tulle|tvinge|ty|tygge|tynde|udsætte|undres|vække|vælte|vænte|være|vande|varme|veide|velte|vende|vente|verge|vide|vinde|virke|vise|visne|ydmyge|ynkes|ytre|yttre,"infinitive marker before an unambiguous infinitive (verbs that double as nouns/adjectives such as love, kristne, jævne, ægte, faa, ville left out or handled below)",context:g4
 at,å,lower;nextlower;next=faa|ville;notprev=saa;prevhas=subst|adj|adj:part|verb:inf|verb:pret|verb:perf-part|verb:imp|verb:pres|adv|prep|det|pron|konj|sbu,"at faa/ville after a word: excludes ""sige, at faa eller ingen"", ""saa at faa Elve"", ""fastholde, at ville vi""",context:g4
-at,Å,cap;initial;nextlower;next=aabenbare|aabne|aande|ældes|ændre|ære|aflede|afsætte|agte|antage|arbeide|bære|bande|bane|banke|berge|besætte|bibringe|bie|blaase|blæse|blande|bo|bøie|bringe|briste|burde|byde|bytte|conversere|dages|dele|deltage|digte|døve|drikke|drive|drukne|eie|elte|ende|enes|faae|fælde|færdes|falde|fange|fare|farve|faste|finde|fiske|fjerne|flamme|flette|fløite|fly|flytte|føde|føie|følge|føre|forene|forenes|forklæde|fornæmme|fornemme|forudsætte|frelse|fremme|fylke|gale|gifte|gjælde|gjætte|gjemme|gjette|glæde|grave|greie|gro|grønnes|grue|gylde|halte|hindre|hoppe|hovne|huse|hvile|ile|indsætte|kaldes|kappes|kaste|kjæmpe|kjende|kjendes|klæde|klage|klandre|klare|klemme|klinge|klippe|kløve|klukke|knappe|knytte|koge|komme|krabbe|kunne|kvæde|kvikne|lade|læge|længes|lænke|lære|lave|le|lede|lege|leie|lempe|lene|lette|leve|ligne|løfte|løse|lugte|lukke|lure|lykkes|lyse|lystre|lytte|maatte|mærke|mætte|melke|merke|mindes|miste|møde|more|muntre|naa|nære|nærme|ødsle|ofre|omgaaes|omtale|ønske|oprette|øse|oversætte|passe|passere|pibe|plante|pleie|pløie|presse|prøve|raade|raadne|ræke|række|ramme|rase|redde|rede|reise|rette|ringe|rive|ro|rømme|røre|rose|rulle|ruste|rydde|saare|sætte|sættes|samles|samtykke|sees|seire|sette|sige|signe|sigte|sikkre|sikre|skade|skifte|skille|skilles|skinne|skjælve|skjære|skjemte|skjønne|skose|skræmme|skrige|skue|skulle|skygge|skylde|slaa|smelde|smelte|smigre|smykke|snappe|snitte|sno|snu|snyde|spænde|sperre|spilde|spille|spire|spise|sprede|staa|stævne|stanse|stene|stige|stikke|stille|støtte|stride|strides|strømme|styre|styrte|sulte|svare|synes|tabe|tække|tændes|takke|tale|tiltale|tømre|tone|tørre|træde|træffes|trænges|trætte|traktere|trampe|treske|trives|tro|true|tulle|tvinge|ty|tygge|tynde|udsætte|undres|vække|vælte|vænte|være|vande|varme|veide|velte|vende|vente|verge|vide|vinde|virke|vise|visne|ydmyge|ynkes|ytre|yttre|faa,sentence-initial infinitive (At faae Kost og Løn er ...); ægte excluded (At ægte Videnskabelighed),context:g4
+at,Å,cap;initial;nextlower;next=aabenbare|aabne|aande|ældes|ændre|ære|aflede|afsætte|agte|antage|arbeide|bære|bande|bane|banke|berge|besætte|bibringe|bie|blaase|blæse|blande|bo|bøie|bringe|briste|burde|byde|bytte|conversere|dages|dele|deltage|digte|døve|drikke|drive|drukne|eie|elte|ende|enes|faae|fælde|færdes|falde|fange|fare|farve|faste|finde|fiske|fjerne|flamme|flette|fløite|fly|flytte|føde|føie|følge|føre|forene|forenes|forklæde|fornæmme|fornemme|forudsætte|frelse|fremme|fylke|gale|gifte|gjælde|gjætte|gjemme|gjette|glæde|grave|greie|gro|grønnes|grue|gylde|halte|hindre|hoppe|hovne|huse|hvile|ile|indsætte|kaldes|kappes|kaste|kjæmpe|kjende|kjendes|klæde|klage|klandre|klare|klemme|klinge|klippe|kløve|klukke|knappe|knytte|koge|komme|krabbe|kunne|kvæde|kvikne|lade|læge|længes|lænke|lære|lave|le|lee|lede|lege|leie|lempe|lene|lette|leve|ligne|løfte|løse|lugte|lukke|lure|lykkes|lyse|lystre|lytte|maatte|mærke|mætte|melke|merke|mindes|miste|møde|more|muntre|naa|nære|nærme|ødsle|ofre|omgaaes|omtale|ønske|oprette|øse|oversætte|passe|passere|pibe|plante|pleie|pløie|presse|prøve|raade|raadne|ræke|række|ramme|rase|redde|rede|reise|rette|ringe|rive|ro|rømme|røre|rose|rulle|ruste|rydde|saare|sætte|sættes|samles|samtykke|sees|seire|sette|sige|signe|sigte|sikkre|sikre|skade|skifte|skille|skilles|skinne|skjælve|skjære|skjemte|skjønne|skose|skræmme|skrige|skue|skulle|skygge|skylde|slaa|smelde|smelte|smigre|smykke|snappe|snitte|sno|snu|snyde|spænde|sperre|spilde|spille|spire|spise|sprede|staa|stævne|stanse|stene|stige|stikke|stille|støtte|stride|strides|strømme|styre|styrte|sulte|svare|synes|tabe|tække|tændes|takke|tale|tiltale|tømre|tone|tørre|træde|træffes|trænges|trætte|traktere|trampe|treske|trives|tro|true|tulle|tvinge|ty|tygge|tynde|udsætte|undres|vække|vælte|vænte|være|vande|varme|veide|velte|vende|vente|verge|vide|vinde|virke|vise|visne|ydmyge|ynkes|ytre|yttre|faa,sentence-initial infinitive (At faae Kost og Løn er ...); ægte excluded (At ægte Videnskabelighed),context:g4
 at,=,,conjunction,core
 # I (second person plural) against i (in)
 i,dere,cap;mid;notprev=a|b|c|d|e|f|g|h|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z|æ|ø|å,pronoun I = you (plural); the preposition is lower case,core
@@ -521,8 +521,14 @@ krøbne,krøpet,,,acceptance
 mose,=,cap,Moses (mose = moss),acceptance
 hel,=,cap;mid,Hel the goddess and realm (hel = whole),acceptance
 lee,=,cap,name,acceptance
+lee,=,next=paa|armene|benene,lee paa sig = stir (not laugh),kept-audit-r6
+lee,ler,lower;prev=de|i|vi|alle,present plural (De lee),kept-audit-r6
+lee,le,lower;prev=at|vil|skal|maa|kan|kunde|vilde|skulde|maatte|tør|lod|faa|begyndte|til,laugh,kept-audit-r6
+lee,=,lower,other uses stay as printed,kept-audit-r6
 hun,=,cap;mid;nouncaps,"a capital Hun mid-sentence is the female (hunn), never the pronoun",acceptance
-løn,=,cap;mid;nouncaps,i Løn = in secret,acceptance
+løn,=,prev=og;prev2=lys,i Lys og Løn = in secret,kept-audit-r6
+løn,=,prev=i,i Løn = in secret (gold: i lønn reads as wages),kept-audit-r6
+løn,lønn,,wages,kept-audit-r6
 leg,lek,lower;prev=en|denne|den|vor|min|i|til|med|grusomme|stolte|haarde|vilde|gamle|hvilken|og;notprev2=paa,noun play or imperative (og leg med mig); paa denne leg (tiur display ground) excluded,context:g5
 leg,=,,leg = play or a resting place (leie),acceptance
 des,=,,foreign article (des Anschauungsunterrichts; des lois),acceptance
@@ -748,3 +754,77 @@ aarhundred,århundre,,"short form of aarhundrede; århundred is no word",review
 opgaa,=,,"as printed: opgå is no word, the modern verb is gå opp",review
 gaarde,gårder,prev=de|fleste|mange|flere|alle|enkelte|store|smaa|to|tre|fire,plural of gaard,review
 gaarde,=,,"fixed expressions (av gårde, til gårde) take gårde",review
+# The bank lists these as nouns, or an old row kept them; in these books they are pass, slipp, lukk, tell.
+# A word split into syllables (pas-se, luk ke) and French (ne … pas) stay as printed.
+pas,=,nextany=se|ser|ses|sede|set|sen|sende,split word: pas-se,unchanged-words
+pas,=,prev=conçois|trouvent|ont|n'ont|n’ont|est|n'est|n’est|suis|sais|veux|peux|peut|fait|faut|vois,French negation,unchanged-words
+pas,pass,,"pas paa, Pas (passport, mountain pass), saa pas",unchanged-words
+slip,=,nextany=pe|pes,split word: slip-pe,unchanged-words
+slip,slipp,,"slip ind, give Slip paa",unchanged-words
+luk,=,nextany=ke|kes|ker|ket|kede,split word: luk-ke,unchanged-words
+luk,lukk,,"luk op; the Gospel (Luk. 10) is decided before the lexicon",unchanged-words
+tæl,=,nextany=l|le|ler|les|ling,split word: tæl-le,unchanged-words
+tæl,tell,,imperative of tælle,unchanged-words
+# Participles in -ede: -et as a verb or after være, -ede before the noun it describes
+skikkede,=,next=stepper|søndenfjeldske|jordbund|neb|mænd,before its noun,recheck-20261215
+skikkede,=,prev=bedst,definite: de bedst skikkede,recheck-20261215
+skikkede,skikket,,"ere skikkede til, skikkede sig vel, skikkede Bud",recheck-20261215
+beskjæftigede,beskjeftigede,next=høfolk|arbeidere,before its noun,recheck-20261215
+beskjæftigede,beskjeftiget,,,recheck-20261215
+ladede,=,next=skibe|baad|baade|vogne,before its noun,recheck-20261215
+ladede,ladet,,,recheck-20261215
+lægte,legt,prev=ere|er|snart,participle: healed,recheck-20261215
+lægte,legte,,past of læge,recheck-20261215
+forfærdige,=,prev=som|eller|maade,plural present,recheck-20261215
+forfærdige,forferdige,,infinitive,recheck-20261215
+forjætted,=,prev=det,det forjætted' Land: forjettede,recheck-20261215
+forjætted,forjettet,,,recheck-20261215
+sled,=,next=smed,reading drill,recheck-20261215
+sled,slet,,past of slide,recheck-20261215
+foder,=,nextbreak=fór,cited as the old form,recheck-20261215
+foder,fôr,,fodder,recheck-20261215
+hænde,=,prev=ved|paa,"the hand (tage ved Hænde), or cited as a spelling",recheck-20261215
+hænde,hende,,"happen, or i Hænde = i hende",recheck-20261215
+bekrandsede,bekranset,next=med,participle after its noun,recheck-20261215
+bekrandsede,bekransede,,adjective,recheck-20261215
+anseet,=,prevbreak;next=en,considering (that),recheck-20261215
+anseet,ansett,,regarded,recheck-20261215
+# Kept-word audit wave 1 (round 6), after a blind review of every changed word.
+# A word split into syllables (gut ter, va ske) and an old form cited beside its modern one stay as printed.
+gut,=,nextany=ter|ten|tens|terne|tene,split word: gut ter,kept-audit-r6
+gut,gutt,,,kept-audit-r6
+smuk,=,nextany=ke|kes|kere|keste|kest,split word: smuk ke,kept-audit-r6
+smuk,smukk,,,kept-audit-r6
+flok,=,nextany=ker|ken|kene|kerne,split word: flok ker,kept-audit-r6
+flok,flokk,,,kept-audit-r6
+lab,=,nextany=ber|ben|bene|berne,split word: lab ber,kept-audit-r6
+lab,labb,,,kept-audit-r6
+tin,=,nextany=de|dre|dren|dret|drede|drer,split word: tin dre de,kept-audit-r6
+tin,tinn,,,kept-audit-r6
+ske,=,prevbreak,suffix in a word list (Ild-ske) or after a pause,kept-audit-r6
+ske,=,initial;lower,lower case after a full stop: an abbreviation (M.ske = Menneske),kept-audit-r6
+ske,=,prev=slu|va|ke|hvi|bu|nor|fi|fla|lø|dan|ru|ra|mu|ty|tu|kø|bø|hø|fri|lu|pi|tø|ri|bi|di|ma|ni|la|le|li|lo|vi|pu|ha|he|hu|da|du|gra|kva|vo|ve,split word: va ske,kept-audit-r6
+ske,skje,,happen or spoon,kept-audit-r6
+bjerg,=,nextbreak=berg|norsk,cited beside its modern form,kept-audit-r6
+bjerg,berg,,,kept-audit-r6
+gavn,=,nextbreak=gagn|norsk,cited beside its modern form,kept-audit-r6
+gavn,gagn,,,kept-audit-r6
+stakkel,=,nextbreak=stakkar|norsk,cited beside its modern form,kept-audit-r6
+stakkel,stakkar,,,kept-audit-r6
+syndernes,=,next=gud,sinners (Syndernes Gud),kept-audit-r6
+syndernes,syndenes,,sins,kept-audit-r6
+bleg,=,prev=paa,the bleaching green (lægges paa bleg),kept-audit-r6
+bleg,blek,,,kept-audit-r6
+sandt,=,prev=min,oath (min Sandt),kept-audit-r6
+sandt,sant,,,kept-audit-r6
+talrig,tallrikt,next=besøgt|besøgte,adverb before a participle,kept-audit-r6
+talrig,tallrik,,,kept-audit-r6
+spidsen,=,prev=sagde|stolt|pudse,the spitz dog or a cited form,kept-audit-r6
+spidsen,=,prev2=pudlen,the spitz dog (pudlen og spidsen),kept-audit-r6
+spidsen,spissen,,,kept-audit-r6
+ak,=,prevbreak,a bird call (gak-ak) or after a pause,kept-audit-r6
+ak,=,nextany=ar|arr|ak,a bird call (ak ar),kept-audit-r6
+ak,akk,,,kept-audit-r6
+vistnok,=,,"keep: shifted meaning: then certainly, today visstnok = probably",kept-audit-r6
+adskillige,=,,"keep: shifted meaning: then various, today atskillige = several",kept-audit-r6
+adspredte,=,,"keep: shifted meaning: then scattered, today atspredt = absent-minded",kept-audit-r6

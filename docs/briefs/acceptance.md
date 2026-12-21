@@ -23,3 +23,5 @@ or metre.
 Write a TSV to the path you are given, header `n\tkind\tfrom\tto\tbetter\tnote`, one line
 per numbered change (`kind` = ok, meaning, form or case) and one per miss (`kind` = miss, `n`
 empty). Then reply with: changes judged, meaning errors, form errors, case errors, misses.
+
+Words left as printed are judged separately, on a numbered random sample: see [`kept.md`](kept.md).

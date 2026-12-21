@@ -1,10 +1,17 @@
 """Turn audit verdicts into lexicon rows: lexicon/<norm>/audit.csv.
 
 ok      -> the engine's form, pinned (source, target)
-fix     -> the auditor's target, if every word of it is a non-archaic bank form and
-           an independent verifier agreed (until then "=")
+fix     -> the auditor's target, if every word of it is in the bank and an independent
+           verifier agreed (until then "="). A rare word is fine here: the fall in use that
+           exposes an old spelling in rule output (sagde) says nothing against a target two
+           readers chose (kristelige, sedvanligvis, soleis)
 keep    -> "=" (leave as printed)
 context -> "=" with the readings in the note, until a context rule is written
+sentence-> the same: the right form depends on the sentence; the readings wait for a
+           stored answer from the decision model (tools/resolve.py)
+Rows for a form that a curated file (core, context, homograph, names) already covers do
+not reach audit.csv, because the curated file wins; they are listed in
+out/audit/curated-<lang>.tsv for a reviewer to fold into that file by hand.
 Verification verdicts: results/verify-*.tsv (id, agree, target, note).
 
 --round N merges one audit round into the committed audit.csv: rows of that round
@@ -13,11 +20,16 @@ row stays as it is. Without --round the file is rebuilt from all results in out/
 which drops rows whose packets are no longer there; prefer --round.
 Forms from in-bank packets that the auditor kept are left out: the engine already keeps a bank word, and
 a keep row would block the rules that respell its other readings (Kryster, Helbred).
+
+--retest lists the rows whose target was rejected although the bank has it. They need a
+reading check (docs/briefs/recheck.md), then a target or a keep row with its reason;
+tests/test_tools.py fails while any remain, so a new bank brings them up by itself.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -33,12 +45,15 @@ RESULTS = AUDIT / "results"
 FOLDER = {"nob": "bokmal", "nno": "nynorsk"}
 
 
-def modern(bank: Bank, archaism: Archaism, word: str) -> bool:
-    """A non-archaic bank form, its genitive -s, or a compound of two (the bank lists
-    no genitives and few compounds)."""
+REJECTED = re.compile(r"rejected target '([^']+)'")
+
+
+def modern(bank: Bank, archaism: Archaism, word: str, rare: bool = False) -> bool:
+    """A bank form, its genitive -s, or a compound of two (the bank lists no genitives and
+    few compounds). Forms whose use collapsed after 1910 count only with `rare`."""
     if bank.common(word):
-        return not archaism.archaic(word)
-    if word.endswith("s") and bank.common(word[:-1]) and not archaism.archaic(word[:-1]):
+        return rare or not archaism.archaic(word)
+    if word.endswith("s") and bank.common(word[:-1]) and (rare or not archaism.archaic(word[:-1])):
         return True
     # a compound of two bank words, optionally joined by s or e (the bank lists few compounds)
     for i in range(3, len(word) - 2):
@@ -49,6 +64,24 @@ def modern(bank: Bank, archaism: Archaism, word: str) -> bool:
         ):
             return True
     return False
+
+
+def keep_note(kind: str, target: str, note: str) -> str:
+    return f"{kind}: {target} {note}".strip() if target else f"{kind}: {note}".strip()
+
+
+def split_curated(rows: list[tuple], curated: set[str]) -> tuple[list[tuple], list[tuple]]:
+    """Rows audit.csv may hold, and rows for forms a curated file covers (held for review)."""
+    return [r for r in rows if r[0] not in curated], [r for r in rows if r[0] in curated]
+
+
+def stale_rejections(lang: str) -> list[tuple[str, str]]:
+    """(form, target) of every audit row kept because its target was rejected, where the
+    bank has every word of that target."""
+    bank = Bank(lang)
+    with open(ROOT / "lexicon" / FOLDER[lang] / "audit.csv", newline="", encoding="utf-8") as handle:
+        rows = [(r["source"], REJECTED.match(r["note"])) for r in csv.DictReader(handle) if r["target"] == "="]
+    return [(source, m.group(1)) for source, m in rows if m and all(bank.common(w) for w in m.group(1).split())]
 
 
 def packets() -> dict[str, dict]:
@@ -93,7 +126,13 @@ def done_sources(lang: str) -> set[str]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--round", type=int, help="merge only this round's rows into the committed file")
+    parser.add_argument("--retest", action="store_true", help="list rejected targets the bank has, and stop")
     args = parser.parse_args()
+    if args.retest:
+        for lang in FOLDER:
+            for source, target in stale_rejections(lang):
+                print(f"{lang}\t{source}\t{target}")
+        return
     marker = f"-r{args.round}-" if args.round is not None else None
     items, results, checks = packets(), verdicts(), verifications()
     for lang in ("nob", "nno"):
@@ -114,19 +153,18 @@ def main() -> None:
             note = (verdict.get("note") or "").strip().replace("\n", " ")
             if kind == "ok":
                 target = (item.get("to") or "").lower()
-            elif kind in ("keep", "context") and (
-                grammar.weak_past(source) or kind == "context" and grammar.grammar_candidate(source)
+            elif kind in ("keep", "context", "sentence") and (
+                grammar.weak_past(source) or kind != "keep" and grammar.grammar_candidate(source)
             ):
                 continue  # the grammar rules decide these by context (-ede past or adjective)
-            elif kind in ("keep", "context"):
-                note = f"{kind}: {target} {note}".strip() if target else f"{kind}: {note}".strip()
-                target = "="
+            elif kind in ("keep", "context", "sentence"):
+                note, target = keep_note(kind, target, note), "="
             elif kind != "fix":
                 continue
             if target != "=":
                 words = target.split()
-                if not words or not all(modern(bank, archaism, w) for w in words):
-                    note = f"rejected target {target!r}: not a modern bank form. {note}".strip()
+                if not words or not all(modern(bank, archaism, w, rare=kind == "fix") for w in words):
+                    note = f"rejected target {target!r}: not in the word bank, or an old spelling in it. {note}".strip()
                     target, rejected = "=", rejected + 1
             check = checks.get(vid)
             if kind == "fix" and target != "=":
@@ -150,7 +188,12 @@ def main() -> None:
                 continue
             with open(other) as handle:
                 curated |= {r["source"].lower() for r in csv.DictReader(handle) if r["source"]}
-        rows = [row for row in rows if row[0] not in curated]
+        rows, held = split_curated(rows, curated)
+        if held:
+            with open(AUDIT / f"curated-{lang}.tsv", "w", encoding="utf-8") as handle:
+                handle.write("source\ttarget\twhen\tnote\torigin\n")
+                handle.writelines("\t".join(row) + "\n" for row in held)
+            print(lang, len(held), "rows for curated forms ->", AUDIT / f"curated-{lang}.tsv")
         if marker:
             with open(path, newline="", encoding="utf-8") as handle:
                 old = [tuple(r[k] for k in ("source", "target", "when", "note", "origin")) for r in csv.DictReader(handle)]
