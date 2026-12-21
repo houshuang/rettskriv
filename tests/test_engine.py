@@ -121,7 +121,8 @@ class KeptSpellings(unittest.TestCase):
         self.assertEqual(modern("i Byens Gader"), "i byens gater")
 
     def test_kept_old_or_ambiguous_spelling_keeps_its_capital(self):
-        self.assertEqual(modern("en flink Gut"), "en flink Gut")        # gut → gutt
+        self.assertEqual(modern("for Eenhver"), "for Eenhver")          # an old spelling, kept
+        self.assertEqual(modern("en flink Gut"), "en flink gutt")       # since the kept-word audit (round 6)
 
     def test_a_kept_word_takes_å_for_aa(self):
         self.assertEqual(modern("han kom maaske endogsaa"), "han kom måske endogså")
@@ -224,6 +225,14 @@ class RejectedTargets(unittest.TestCase):
 
     def test_a_predicate_participle_takes_no_ede(self):
         self.assertIn("tjeldet", modern("blev Skaalens Vægge tjældede eller klædte med Tjæld"))
+
+    def test_curated_keeps_overturned_by_the_kept_word_audit(self):
+        self.assertIn("skutt ut", modern("Baaden blev skudt ud"))
+        self.assertIn("lys sås", modern("intet Lys saaes"))
+        self.assertIn("lønn", modern("han fik sin Løn"))
+        self.assertIn("i Løn", modern("og Hjertets tause Hymne steg i Løn."))
+        self.assertIn("å le", modern("de begyndte at lee"))
+        self.assertIn("Lee", modern("Generalen Lee kom"))
 
     def test_an_elided_comparative_stays_as_printed(self):
         self.assertIn("vænar'", modern("det, som er vænar' en Brud", engine=NNO))
