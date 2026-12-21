@@ -55,13 +55,30 @@ def modern(bank: Bank, archaism: Archaism, word: str, rare: bool = False) -> boo
         return rare or not archaism.archaic(word)
     if word.endswith("s") and bank.common(word[:-1]) and (rare or not archaism.archaic(word[:-1])):
         return True
-    # a compound of two bank words, optionally joined by s or e (the bank lists few compounds)
+    return compound(bank, archaism, word, 3)
+
+
+# verb and adjective prefixes the bank lists only inside words (avvise, utslukke, uvennlig)
+PREFIXES = ("av", "ut", "inn", "opp", "om", "an", "be", "for", "til", "ned", "mis", "sam", "u", "over", "under",
+            "etter", "fram", "frem", "bort", "hen", "gjen", "mot", "med", "på", "sammen", "fra")
+
+
+def compound(bank: Bank, archaism: Archaism, word: str, parts: int) -> bool:
+    """A word of at most `parts` pieces: bank words joined by s or e, after an optional
+    prefix (the bank lists few compounds: riksstyrelsen, avvisker)."""
+    def word_ok(w: str) -> bool:
+        return bank.common(w) and not archaism.archaic(w)
+    if word_ok(word):
+        return True
+    if parts < 2:
+        return False
+    for prefix in PREFIXES:
+        if word.startswith(prefix) and len(word) - len(prefix) >= 3 and compound(bank, archaism, word[len(prefix):], parts - 1):
+            return True
     for i in range(3, len(word) - 2):
         head, tail = word[:i], word[i:]
         heads = [head] + ([head[:-1]] if head[-1] in "se" and len(head) > 3 else [])
-        if bank.common(tail) and not archaism.archaic(tail) and any(
-            bank.common(h) and not archaism.archaic(h) for h in heads
-        ):
+        if any(word_ok(h) for h in heads) and compound(bank, archaism, tail, parts - 1):
             return True
     return False
 
