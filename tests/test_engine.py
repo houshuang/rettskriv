@@ -267,6 +267,25 @@ class RejectedTargets(unittest.TestCase):
         self.assertIn("i lys og løn", modern("Kjære Gud, i Lys og Løn.").lower())
         self.assertIn("lige loddrette", modern("først lige vandrette saa lige lodrette Linier"))
 
+    def test_round7_blind_review(self):
+        self.assertIn("hø-re", modern("mit ø-re kan hø-re."))
+        self.assertIn("hø ne", modern("En hø ne paa sit re de."))
+        self.assertIn("hø ge", modern("To hø ge jog en du e."))
+        self.assertIn("Hø—i", modern("„Hø—i!“ sagde Bjørnen."))
+        self.assertIn("høy", modern("de kjørte Hø i Laden"))
+        self.assertIn("Bibelsprog", modern("et Bibelsprog, en Psalme"))
+        self.assertIn("ræddes", modern("jeg ræddes ikke for at dø"))
+        self.assertIn("betagen", modern("havde været betagen sine Lemmers Brug"))
+        self.assertIn("kunstigt", modern("et kunstigt Næb"))
+        self.assertIn("Tillykke", modern("Tillykke sad der en Skrædder paa Bredden"))
+        self.assertIn("adspredes", modern("som Avner adspredes af Veiret"))
+        self.assertIn("veiret", modern("da den veirede noget"))
+        self.assertIn("bord", modern("tækket med Bræder"))
+        self.assertIn("hittil", modern("har Gud sørget for os hidindtil?"))
+        self.assertIn("helft", modern("kappens ene hælvt han bar"))
+        self.assertIn("i øvrigt", modern("og i øvrigt maae vi"))
+        self.assertIn("Pægle", modern("en Pot indeholder fire Pægle."))
+
     def test_an_elided_comparative_stays_as_printed(self):
         self.assertIn("vænar'", modern("det, som er vænar' en Brud", engine=NNO))
 

@@ -828,3 +828,20 @@ ak,akk,,,kept-audit-r6
 vistnok,=,,"keep: shifted meaning: then certainly, today visstnok = probably",kept-audit-r6
 adskillige,=,,"keep: shifted meaning: then various, today atskillige = several",kept-audit-r6
 adspredte,=,,"keep: shifted meaning: then scattered, today atspredt = absent-minded",kept-audit-r6
+# Re-audit round 7, after a blind review of every changed word.
+hø,=,nextany=ge|gen|re|rer|ren|rt|ne|nen|ner|nes|sten|st|ste|ster|vel|vding|vdin|ve|vet|ker|ken,split word: hø re,kept-audit-r7
+hø,=,nextbreak=i|re|rer|ren|rt|ne|nen|ner|sten|ste|vel|ve|ker,split word: hø-re,kept-audit-r7
+hø,høy,,hay,kept-audit-r7
+bibelsprog,=,,"keep: shifted meaning: a Bible verse, today bibelspråk = biblical language",kept-audit-r7
+ræddes,=,,"keep: means fears; reddes reads as is saved",kept-audit-r7
+betagen,=,,"keep: shifted meaning: deprived of, seized by",kept-audit-r7
+kunstigt,=,,"keep: shifted meaning: skilfully made",kept-audit-r7
+tillykke,=,,"keep: means fortunately; til lykke reads as congratulations",kept-audit-r7
+adspredes,=,,"keep: shifted meaning: scattered (as adspredte)",kept-audit-r7
+adspreder,=,,"keep: shifted meaning: scatters (as adspredte)",kept-audit-r7
+pægle,=,,"keep: a liquid measure, not peler",kept-audit-r7
+veirede,veiret,,caught the scent,kept-audit-r7
+bræder,bord,,boards for building,kept-audit-r7
+hidindtil,hittil,,,kept-audit-r7
+hælvt,helft,,,kept-audit-r7
+øvrigt,=,prev=i,i øvrigt (today for øvrig),kept-audit-r7
