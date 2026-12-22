@@ -80,6 +80,20 @@ class SentenceReadings(unittest.TestCase):
         self.assertTrue(kept_decide.rejected(["form", "form"]))
         self.assertFalse(kept_decide.rejected(["form", "ok"]))
         self.assertFalse(kept_decide.rejected(["case", "unsure"]))
+        # Bokmålsordboka has engang only in «ikke engang» and «nå engang»
+        self.assertFalse(kept_decide.rejected(["ok", "meaning"], "en gang"))
+        self.assertTrue(kept_decide.rejected(["meaning", "meaning"], "en gang"))
+
+    def test_a_keep_never_blocks_a_grammar_rule(self):
+        from rettskriv import decisions
+        from rettskriv.engine import Engine
+        from tools import ingest
+        engine = Engine("nob")
+        for form in ("forenede", "huggede", "kroppens", "gjenstandens"):
+            self.assertTrue(ingest.rule_decides(engine, form), form)
+        for form in ("kasus", "mars", "vakker"):
+            self.assertFalse(ingest.rule_decides(engine, form), form)
+        self.assertIn("smuk", decisions.UNDECIDED["nob"])  # core.csv settles it
 
     def test_two_forms_of_one_verb_need_the_higher_limit(self):
         self.assertEqual(kept_decide.kind("elske", {"elske": "", "elsker": ""}), "verb")

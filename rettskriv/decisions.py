@@ -25,8 +25,10 @@ THRESHOLDS = {"nob": {"reading": 0.9, "inflection": 0.8, "capital": 0.95, "kept-
               "nno": {"reading": 0.8, "inflection": 0.8, "capital": 0.95}}
 # forms whose readings turn on sense or syntax the model judged badly in review (2 Dec 2026):
 # at (å only before an infinitive), vide (vet, vite), andet/anden (annet, andre, annen),
-# lidt (litt or suffered), knap (knapp, knapt), høi (høy or a mound), and Fader for God
-UNDECIDED = {"nob": {"at", "vide", "andet", "anden", "lidt", "knap", "høi", "fader", "faderen", "faders", "faderens", "see"},
+# lidt (litt or suffered), knap (knapp, knapt), høi (høy or a mound), and Fader for God;
+# smuk is always smukk (core.csv), and the model prefers the printed form
+UNDECIDED = {"nob": {"at", "vide", "andet", "anden", "lidt", "knap", "høi", "fader", "faderen", "faders", "faderens", "see",
+                     "smuk"},
              "nno": {"stydja"}}  # støtte is another word; stydje or stø
 # the kept questions explain each reading, and only den ene … den anden (andre) still fails
 UNDECIDED_KEPT = {"anden"}

@@ -142,7 +142,8 @@ ENGINES = {"codex": dict(transport="codex", model="gpt-6.2-sol"),
            "opus": dict(transport="claude_cli", model="claude-opus-5-5")}
 
 
-def ask(forms: list[dict], brief: str, schema: dict, who: str, purpose: str, execute: bool, extra=lambda f: "") -> dict:
+def ask(forms: list[dict], brief: str, schema: dict, who: str, purpose: str, execute: bool, extra=lambda f: "",
+        workers: int = 5) -> dict:
     from limbic.cerebellum.packet import make_packet, run_packets
     prefix = (ROOT / "docs" / "briefs" / brief).read_text() + "\nThe forms:\n"
     got: dict[str, dict] = {}
@@ -154,7 +155,7 @@ def ask(forms: list[dict], brief: str, schema: dict, who: str, purpose: str, exe
                                prompt_version=brief, max_output_tokens=8000 if who == "codex" else None)
                    for i in range(0, len(todo), PER_PACKET)]
         result = run_packets(packets, project="rettskriv", purpose=purpose, max_calls=len(packets) + 3,
-                             max_tokens=40_000_000, workers=5, execute=execute, **ENGINES[who])
+                             max_tokens=40_000_000, workers=workers, execute=execute, **ENGINES[who])
         print(who, {k: v for k, v in result.items() if not isinstance(v, (list, dict))}, flush=True)
         if not execute:
             return {}
@@ -174,16 +175,16 @@ def load(name: str) -> list[dict]:
     return json.loads((OUT / f"{name}.forms.json").read_text())
 
 
-def run(name: str, execute: bool) -> None:
+def run(name: str, execute: bool, workers: int = 5) -> None:
     forms = load(name)
-    audit = ask(forms, "audit-kept.md", AUDIT_SCHEMA, "codex", f"kept-audit-{name}", execute)
+    audit = ask(forms, "audit-kept.md", AUDIT_SCHEMA, "codex", f"kept-audit-{name}", execute, workers=workers)
     if not execute:
         fixes = forms
     else:
         (OUT / f"{name}.audit.json").write_text(json.dumps(audit, ensure_ascii=False, indent=0))
         fixes = [f for f in forms if audit.get(f["id"], {}).get("verdict") == "fix"]
     proposal_of = lambda f: f" — PROPOSED: {audit.get(f['id'], {}).get('target', '?')}"  # noqa: E731
-    verify = ask(fixes, "verify-kept.md", VERIFY_SCHEMA, "opus", f"kept-verify-{name}", execute, proposal_of)
+    verify = ask(fixes, "verify-kept.md", VERIFY_SCHEMA, "opus", f"kept-verify-{name}", execute, proposal_of, workers)
     if execute:
         (OUT / f"{name}.verify.json").write_text(json.dumps(verify, ensure_ascii=False, indent=0))
         missing = [f["id"] for f in forms if f["id"] not in audit] + [f["id"] for f in fixes if f["id"] not in verify]
@@ -320,6 +321,8 @@ def main() -> None:
     parser.add_argument("--round", type=int)
     parser.add_argument("--seed", default="kept-cal")
     parser.add_argument("--lang", default="nob")
+    parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--groups", nargs="+", default=GROUPS, help="forms: the groups of tools/kept.py to read")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--bare", action="store_true", help="forms: keep rows with no reason from rounds before 6")
     parser.add_argument("--sample", type=int, help="forms --bare: this many at random, plus those in the open sample")
@@ -335,14 +338,14 @@ def main() -> None:
         (OUT / f"{args.name}.forms.json").write_text(json.dumps(forms, ensure_ascii=False, indent=0))
         print(len(forms), "forms;", Counter(min(f["uses"], 20) for f in forms).most_common())
     elif args.command == "forms":
-        forms = [f for f in build(None, args.min) if f["lang"] == args.lang]
+        forms = [f for f in build(None, args.min, tuple(args.groups)) if f["lang"] == args.lang]
         (OUT / f"{args.name}.forms.json").write_text(json.dumps(forms, ensure_ascii=False, indent=0))
         print(len(forms), "forms;", sum(f["curated"] for f in forms), "in curated files;",
               Counter(f["group"] for f in forms))
     elif args.command == "calibrate":
         calibrate(args.name, args.seed)
     elif args.command == "run":
-        run(args.name, args.execute)
+        run(args.name, args.execute, args.workers)
     elif args.command == "score":
         score(args.name)
     else:

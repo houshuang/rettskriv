@@ -141,10 +141,10 @@ def match(d: dict, better: str) -> str | None:
     return next((c for c in d["choices"] if c.lower() == want.lower()), None)
 
 
-def corpus_calls(books: list[str], kinds: set[str], only: set | None, lang: str = "nob") -> list[tuple]:
+def corpus_calls(books: list[str], kinds: set[str], only: set | None, lang: str = "nob", missing: bool = False) -> list[tuple]:
     """(key, state, questions, row) for every doubt of the given kinds in the books;
-    only: restrict to these (book, piece, path) fields."""
-    from rettskriv.decisions import UNDECIDED, text_hash
+    only: restrict to these (book, piece, path) fields; missing: only doubts no stored row answers."""
+    from rettskriv.decisions import UNDECIDED, path_for, text_hash
     engine = Engine(lang)
     calls = []
     for book in books:
@@ -153,6 +153,9 @@ def corpus_calls(books: list[str], kinds: set[str], only: set | None, lang: str 
         plans = labels.book_plan(data, labels.load(book), default)  # as tools/build.py reads the book
         engine.learn_book(labels.norwegian_texts(data, plans))
         engine.year = data.get("printed_year")
+        stored = path_for(lang, book)
+        answered = {(*decisions.row_key(r), r["to"]) for r in map(json.loads, stored.read_text(encoding="utf-8").splitlines())
+                    } if missing and stored.exists() else set()
         for item in data["items"]:
             if item.get("kind") != "piece":
                 continue
@@ -167,6 +170,8 @@ def corpus_calls(books: list[str], kinds: set[str], only: set | None, lang: str 
                                           run_in=run_in and not verse)
                 for d in doubts(engine, result.tokens):
                     if d["kind"] not in kinds or d["from"].lower() in UNDECIDED[lang]:
+                        continue
+                    if (item["id"], key_path, text_hash(text), d["at"], False, d["to"]) in answered:
                         continue
                     state, qs = question(d, result.tokens, data.get("printed_year"), lang)
                     row = {"book": book, "piece": item["id"], "path": key_path, "hash": text_hash(text),
@@ -183,7 +188,7 @@ def resolve_corpus(args) -> None:
     if args.gold_only:
         only = {(u["book"], u["piece"], u["path"]) for u in map(json.loads, open(GOLD, encoding="utf-8"))}
     books = args.books or sorted({b for b, _, _ in only} if only else corpus.books())
-    calls = corpus_calls(books, set(args.kinds.split(",")), only, args.lang)
+    calls = corpus_calls(books, set(args.kinds.split(",")), only, args.lang, args.missing)
     est = sum(len(s) + 200 for _, s, _, _ in calls) / 3.0 * 0.10 / 1e6
     print(f"{len(calls)} questions in {len(books)} books, about ${est:.2f}")
     if not args.execute:
@@ -233,6 +238,7 @@ def main() -> None:
     parser.add_argument("--kinds", default="inflection,reading")
     parser.add_argument("--out", type=Path, default=ROOT / "out" / "eval" / "resolve-pilot.jsonl")
     parser.add_argument("--books", nargs="*", help="resolve these books (default: all in the corpus)")
+    parser.add_argument("--missing", action="store_true", help="only doubts whose stored answer no longer applies, or that have none")
     parser.add_argument("--gold-only", action="store_true", help="only the fields in the gold set")
     parser.add_argument("--lang", choices=("nob", "nno"), default="nob", help="answer the texts the build modernises to this language")
     parser.add_argument("--decisions", type=Path, help="decisions folder (default decisions/)")

@@ -78,7 +78,7 @@ BIBLE_BOOKS = {"Mos", "Jos", "Dom", "Sam", "Kong", "Kg", "Krøn", "Esr", "Neh", 
                "Col", "Thess", "Tess", "Tim", "Tit", "Hebr", "Ebr", "Jak", "Pet", "Petr", "Jud", "Aab", "Åp"}
 # modern forms written in lower case wherever the old one had a capital
 ALWAYS_LOWER = {"eks"}
-KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "jesus", "jesu", "kristus", "kristi",
+KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "vorherre", "vorherres", "jesus", "jesu", "kristus", "kristi",
                 "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
                 "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige",  # den Høiestes Kraft: God
                 "stortinget", "stortingets", "odelstinget", "odelstingets"}  # the parliament
@@ -582,7 +582,9 @@ class Engine:
                 # two words joined by a hyphen (lige-som, ud-af) are a compound, not syllables
                 parted = len(chain) >= 3 or any(not self.bank.common(tokens[k].lower) and not any(
                     not e.keep for e in self.lexicon.get(tokens[k].lower, [])) for k in chain)
-                if parted and (self.bank.common(joined) or joined in self.lexicon):
+                # a row that is a name (Letpaataa) or writes a hyphen (abc-bok) is no single word
+                listed = any("-" not in e.target and not NAME_NOTE.search(e.note or "") for e in self.lexicon.get(joined, []))
+                if parted and (self.bank.common(joined) or listed):
                     for k in chain:
                         tokens[k].out, tokens[k].reason = tokens[k].text, "literal"
             i = chain[-1] + 1
