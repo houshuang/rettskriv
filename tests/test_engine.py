@@ -286,6 +286,21 @@ class RejectedTargets(unittest.TestCase):
         self.assertIn("i øvrigt", modern("og i øvrigt maae vi"))
         self.assertIn("Pægle", modern("en Pot indeholder fire Pægle."))
 
+    def test_round8_blind_review(self):
+        cases = {"og utrættet væved Nettet": "utrættet", "hver Gravhøi, hvor jeg offred": "gravhøy",
+                 "en Tiger, Vildsviin spæge": "spæge", "Langs med Kanten af Kjærene": "Kjærene",
+                 "Blomster og Havefrugter": "hagefrukter", "saa almeenbekjendt": "allmennbekjent",
+                 "sin egen sjæleringning": "sjeleringing", "efter dumbjelder": "dombjeller",
+                 "grov mig indigjennem": "inn igjennom", "hoppe sig tørskoet frem": "tørrskodd",
+                 "Guderne Mandevid": "mannevett", "uden Stenlægning": "steinlegging",
+                 "deels adsplittet.": "adsplittet", "Sverige kristnedes noget senere": "kristnedes",
+                 "et frisk Olieblad i sit Næb": "Olieblad", "Pot og Pægel": "Pægel",
+                 "de smaa Gjedunger": "Gjedunger", "Tæthed og Flydbarhed": "Flydbarhed",
+                 "men Daalken faldt": "Daalken", "ved en staldkarls forseelse": "stallkarls",
+                 "ja, pigkjælken staar": "piggkjelken", "i hans Guldhøi": "gullhøy"}
+        for text, want in cases.items():
+            self.assertIn(want, modern(text), text)
+
     def test_an_elided_comparative_stays_as_printed(self):
         self.assertIn("vænar'", modern("det, som er vænar' en Brud", engine=NNO))
 
