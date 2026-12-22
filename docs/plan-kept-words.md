@@ -319,6 +319,36 @@ part (−38%) and from 60,800 to 45,200 on the open part (−26%), about −30% 
 12,000 more. The largest group left is "keep row with a reason" (37% of its sampled words wrong), mostly
 forms that depend on the sentence, so step 3 is next.
 
+## Step 3: words that depend on the sentence (22 December 2026)
+
+`tools/kept_decide.py` asks the decision model about every word left as printed whose audit row lists
+readings: 35,782 words of 1,051 forms. All calls together cost $1.85. The answers are in `decisions/`, so a
+build needs no model.
+
+- **Pilot** (1,600 random words, both reviewers blind, the books split in two halves). The first question got
+  3.0% wrong at 0.8 on the test half. Nearly all errors were the infinitive against the old plural present
+  (*å elske, vi elske*). A question that asks for the verb's subject first, with a limit of 0.9 for forms of one
+  verb and 0.7 for other words, was fixed on one half. On the other, 270 of 276 changes were right to both
+  reviewers and 3 wrong to both.
+- **Review of every change.** On 3,000 further changes both reviewers rejected 41 (1.4%), above the limits in
+  section 7. So every change was judged, and 433 answers were rejected: one reviewer called it a change of
+  meaning, both found it wrong, or the gold set wants the printed form. 12,477 changes apply.
+- **Repeat check** of 1,000 applied changes, reshuffled: no meaning error to both reviewers, one wrong
+  form. The reviewers are the same two models, so errors they share do not show. Opus alone flagged *engang → en
+  gang* ten times; Bokmålsordboka has *engang* only in «ikke engang» and «nå engang», so the change stands.
+- **Left as printed:** *anden* («den ene … den anden» needs *andre*).
+- **Gold.** 22 expected values follow this change (*løbet: løpt, Ager: åker, Bod: bot, lovede: lovet*); both reviewers approved
+  each blind. The plain run, which has no stored answers, still gives *bod* in four of them, so its `ok altered` baseline rises by 4. The built
+  run's `bad left:case` rises by 1 for *høist → høyst*, which both reviewers approved.
+
+| Part (`kept.py report --name k1 --now`) | At the start | After the re-audit | After step 3 | Change |
+|---|---:|---:|---:|---:|
+| Held | 59,900 | 36,900 | 32,000 | −47% |
+| Open | 60,800 | 45,200 | 35,700 | −41% |
+
+Weighted together that is about −43%: halving needs about 4,000 more words. The interval is wide. The held part has now been read
+once more than planned, as totals only.
+
 ## 11. Reproducing the figures
 
 Work in `/Users/stian/src/rettskriv-unchanged-words`, branch `sh/rettskriv-unchanged-words`. `out/` is not
