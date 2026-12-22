@@ -232,6 +232,18 @@ class RejectedTargets(unittest.TestCase):
     def test_a_predicate_participle_takes_no_ede(self):
         self.assertIn("tjeldet", modern("blev Skaalens Vægge tjældede eller klædte med Tjæld"))
 
+    def test_an_equally_modern_variant_is_not_swapped(self):
+        # Bokmålsordboka lists both spellings, and the printed one is at least as common in modern print
+        for word in ("hynder", "hyndet", "hynden", "storladen", "tiltagende", "hvisler"):
+            with self.subTest(word=word):
+                self.assertEqual(modern(f"der var {word} her", nouncaps=False), f"der var {word} her")
+        self.assertEqual(modern("der laa Hynder og Fløielshynder"), "der lå hynder og fløyelshynder")
+
+    def test_an_allowed_but_old_variant_is_modernised(self):
+        self.assertEqual(modern("en ondartet Koldfeber"), "en ondartet kaldfeber")
+        self.assertEqual(modern("Kolera og Koldfebre"), "Kolera og kaldfebre")
+        self.assertEqual(modern("en gig", nouncaps=False), "en gigg")
+
     def test_curated_keeps_overturned_by_the_kept_word_audit(self):
         self.assertIn("skutt ut", modern("Baaden blev skudt ud"))
         self.assertIn("lys sås", modern("intet Lys saaes"))
