@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rettskriv import corpus, labels  # noqa: E402
+from rettskriv import corpus, decisions, labels  # noqa: E402
 from rettskriv.doubt import doubts  # noqa: E402
 from rettskriv.engine import Engine  # noqa: E402
 
@@ -214,9 +214,9 @@ def resolve_corpus(args) -> None:
         file.parent.mkdir(parents=True, exist_ok=True)
         old = {}
         if file.exists():
-            old = {(r["piece"], r["path"], r["hash"], r["at"]): r for r in map(json.loads, open(file, encoding="utf-8"))}
+            old = {decisions.row_key(r): r for r in map(json.loads, open(file, encoding="utf-8"))}
         for r in rows:
-            old[(r["piece"], r["path"], r["hash"], r["at"])] = r
+            old[decisions.row_key(r)] = r
         with open(file, "w", encoding="utf-8") as handle:
             for k in sorted(old):
                 handle.write(json.dumps(old[k], ensure_ascii=False) + "\n")

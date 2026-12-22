@@ -25,6 +25,7 @@ import math
 import random
 import sys
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -209,15 +210,31 @@ def reviews(name: str, part: str) -> list[dict[int, tuple[str, str]]]:
     return found
 
 
-def now_unchanged(rows: list[dict]) -> dict[int, bool]:
-    """Whether the current engine still leaves each sampled word as printed."""
-    wanted = {(r["book"], r["piece"], r["path"], r["at"]): r["n"] for r in rows}
+def shares(books: list[str], workers: int) -> list[list[str]]:
+    """The books in groups of about the same size, one per process."""
+    size = {b: (corpus.LESEBOK / b / "book.json").stat().st_size for b in books}
+    found: list[list[str]] = [[] for _ in range(workers)]
+    for book in sorted(size, key=size.get, reverse=True):
+        min(found, key=lambda s: sum(size[b] for b in s)).append(book)
+    return [s for s in found if s]
+
+
+def still_kept(job: tuple[list[str], dict]) -> dict[int, bool]:
+    books, wanted = job
     found = {}
-    for _, _, book, piece, path, _, token in replay(sorted({r["book"] for r in rows})):
+    for _, _, book, piece, path, _, token in replay(books):
         n = wanted.get((book, piece, path, token.start))
         if n is not None:
             found[n] = unchanged(token)
     return found
+
+
+def now_unchanged(rows: list[dict], workers: int = 5) -> dict[int, bool]:
+    """Whether the current engine still leaves each sampled word as printed."""
+    wanted = {(r["book"], r["piece"], r["path"], r["at"]): r["n"] for r in rows}
+    jobs = [(share, wanted) for share in shares(sorted({r["book"] for r in rows}), workers)]
+    with ProcessPoolExecutor(workers) as pool:
+        return {n: kept for part in pool.map(still_kept, jobs) for n, kept in part.items()}
 
 
 def report(name: str, part: str, now: bool) -> None:
