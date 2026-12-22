@@ -11,7 +11,7 @@ sentence-> the same: the right form depends on the sentence; the readings wait f
            stored answer from the decision model (tools/resolve.py)
 Rows for a form that a curated file (core, context, homograph, names) already covers do
 not reach audit.csv, because the curated file wins; they are listed in
-out/audit/curated-<lang>.tsv for a reviewer to fold into that file by hand.
+out/audit/held/curated-<lang>-r<round>.tsv for a reviewer to fold into that file by hand.
 Verification verdicts: results/verify-*.tsv (id, agree, target, note).
 
 --round N merges one audit round into the committed audit.csv: rows of that round
@@ -55,13 +55,30 @@ def modern(bank: Bank, archaism: Archaism, word: str, rare: bool = False) -> boo
         return rare or not archaism.archaic(word)
     if word.endswith("s") and bank.common(word[:-1]) and (rare or not archaism.archaic(word[:-1])):
         return True
-    # a compound of two bank words, optionally joined by s or e (the bank lists few compounds)
+    return compound(bank, archaism, word, 3)
+
+
+# verb and adjective prefixes the bank lists only inside words (avvise, utslukke, uvennlig)
+PREFIXES = ("av", "ut", "inn", "opp", "om", "an", "be", "for", "til", "ned", "mis", "sam", "u", "over", "under",
+            "etter", "fram", "frem", "bort", "hen", "gjen", "mot", "med", "på", "sammen", "fra")
+
+
+def compound(bank: Bank, archaism: Archaism, word: str, parts: int) -> bool:
+    """A word of at most `parts` pieces: bank words joined by s or e, after an optional
+    prefix (the bank lists few compounds: riksstyrelsen, avvisker)."""
+    def word_ok(w: str) -> bool:
+        return bank.common(w) and not archaism.archaic(w)
+    if word_ok(word):
+        return True
+    if parts < 2:
+        return False
+    for prefix in PREFIXES:
+        if word.startswith(prefix) and len(word) - len(prefix) >= 3 and compound(bank, archaism, word[len(prefix):], parts - 1):
+            return True
     for i in range(3, len(word) - 2):
         head, tail = word[:i], word[i:]
         heads = [head] + ([head[:-1]] if head[-1] in "se" and len(head) > 3 else [])
-        if bank.common(tail) and not archaism.archaic(tail) and any(
-            bank.common(h) and not archaism.archaic(h) for h in heads
-        ):
+        if any(word_ok(h) for h in heads) and compound(bank, archaism, tail, parts - 1):
             return True
     return False
 
@@ -82,6 +99,11 @@ def stale_rejections(lang: str) -> list[tuple[str, str]]:
     with open(ROOT / "lexicon" / FOLDER[lang] / "audit.csv", newline="", encoding="utf-8") as handle:
         rows = [(r["source"], REJECTED.match(r["note"])) for r in csv.DictReader(handle) if r["target"] == "="]
     return [(source, m.group(1)) for source, m in rows if m and all(bank.common(w) for w in m.group(1).split())]
+
+
+def held_path(lang: str, round_: int | None) -> Path:
+    """Where rows for curated forms wait: outside AUDIT, whose every .tsv is a packet."""
+    return AUDIT / "held" / f"curated-{lang}-r{round_ if round_ is not None else 'all'}.tsv"
 
 
 def packets() -> dict[str, dict]:
@@ -190,10 +212,12 @@ def main() -> None:
                 curated |= {r["source"].lower() for r in csv.DictReader(handle) if r["source"]}
         rows, held = split_curated(rows, curated)
         if held:
-            with open(AUDIT / f"curated-{lang}.tsv", "w", encoding="utf-8") as handle:
+            target = held_path(lang, args.round)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with open(target, "w", encoding="utf-8") as handle:
                 handle.write("source\ttarget\twhen\tnote\torigin\n")
                 handle.writelines("\t".join(row) + "\n" for row in held)
-            print(lang, len(held), "rows for curated forms ->", AUDIT / f"curated-{lang}.tsv")
+            print(lang, len(held), "rows for curated forms ->", target)
         if marker:
             with open(path, newline="", encoding="utf-8") as handle:
                 old = [tuple(r[k] for k in ("source", "target", "when", "note", "origin")) for r in csv.DictReader(handle)]

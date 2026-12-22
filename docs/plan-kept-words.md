@@ -271,6 +271,54 @@ figure you could not reproduce.
 - *gives → gis* (Codex alone) and *gavner → gagner* (Opus alone) stay: «det gis» keeps the meaning, and
   *gavne* is not in Norsk ordbank.
 
+## Measured gain after wave 1 (21 December 2026)
+
+Rescoring the first sample against the current engine (`kept.py report --name k1 --part held|open --now`;
+the same words, so the before/after difference is paired):
+
+| Part | Wrong bokmål words before | Now | Change |
+|---|---:|---:|---:|
+| Held (never read by rule writers) | 59,900 (192 in the sample) | 47,800 (133) | −20% |
+| Open | 60,800 | 52,600 | −13% |
+
+Stages 1–2 and wave 1 together removed about 16% of the wrong words, about a third of the way to halving
+them. Where the 270 wrong words still left in the open part sit:
+
+| Where | Share | What would reach them |
+|---|---:|---|
+| Forms used 20+ times, depending on the sentence (*tør, bede, brand, sagen*) | 14% | Step 3, the decision model |
+| Forms used 20+ times in curated files, rows held in `out/audit/curated-nob.tsv` (*vide, lade, giver, høist, skreg*) | 10% | Review of the held rows; most also depend on the sentence |
+| Forms used 20+ times that wave 1 kept with a reason (*een, gandske, heraf*) | 9% | Partly reviewer disagreement; no action yet |
+| Other forms used 20+ times: homographs of modern words (*brud, mat, kald, vagt*), *-ede* verbs, context rows (*Dage, Lande*) | 13% | Step 3 and step 4 |
+| Forms used 10–19 times | 11% | Wave 2a |
+| Forms used 5–9 times | 11% | Wave 2b |
+| Forms used 1–4 times | 32% | Not planned before |
+
+The rare forms are mostly compounds and derivations with a regular modern spelling (*verdensrum,
+følgeskab, opløstes, sagkyndiges, guldtavel*). Nearly all carry a bare `keep:` row from audit rounds 1–5,
+written under the old instructions that leaned towards keeping. Bare keep rows from those rounds: about
+20,700 forms used 1–4 times (about 32,000 words), 2,450 used 5–9 times and 1,350 used 10–19 times.
+Re-auditing them with the new instructions reaches the tail that waves by frequency do not.
+
+## Re-audit of old keep rows (21–22 December 2026)
+
+The 24,774 forms that rounds 1–5 kept with no reason were read again under the new brief (rounds 7 and 8:
+`kept_audit.py forms --bare`). The pilot of 1,339 forms found 58 of 72 known-wrong forms and changed no
+known-right form for the worse. The word-bank check on targets now accepts compounds of up to three
+parts after an optional prefix (*avvisker, skolekommisjonens*); it still refuses invented forms (*måskje*).
+
+| Round | Forms read | Forms changed | Words changed | Meaning errors to both reviewers after fixes |
+|---|---:|---:|---:|---:|
+| 7 (pilot and forms used 5+ times) | 5,732 | 709 | 5,649 | 3 |
+| 8 (forms used 1–4 times) | 19,042 | 4,097 | 6,394 | 7 before fixes, all fixed |
+
+About 1,250 forms depend on the sentence across waves 1, 7 and 8; they wait for step 3.
+
+**Gain so far** (`kept.py report --name k1 --now`): wrong bokmål words fell from 59,900 to 36,900 on the held
+part (−38%) and from 60,800 to 45,200 on the open part (−26%), about −30% overall. Halving needs about
+12,000 more. The largest group left is "keep row with a reason" (37% of its sampled words wrong), mostly
+forms that depend on the sentence, so step 3 is next.
+
 ## 11. Reproducing the figures
 
 Work in `/Users/stian/src/rettskriv-unchanged-words`, branch `sh/rettskriv-unchanged-words`. `out/` is not

@@ -1,6 +1,7 @@
 """Audit the forms the build leaves as printed (docs/briefs/audit-kept.md, verify-kept.md).
 
     python3 tools/kept_audit.py forms --name wave1 --min 20        # the three keep-row groups -> out/kept/wave1.forms.json
+    python3 tools/kept_audit.py forms --name re1 --bare --min 1 --sample 1000   # re-audit old keeps with no reason
     python3 tools/kept_audit.py calibrate --name cal1              # forms with known answers, from the open sample
     python3 tools/kept_audit.py run --name cal1 [--execute]         # Codex audits, Opus verifies every proposed fix
     python3 tools/kept_audit.py score --name cal1                  # calibration: found, wrongly changed
@@ -43,6 +44,18 @@ def curated_sources(lang: str) -> set[str]:
             with open(path, newline="", encoding="utf-8") as handle:
                 found |= {r["source"].strip().lower() for r in csv.DictReader(handle) if r["source"].strip()
                           and not r["source"].startswith("#")}
+    return found
+
+
+def bare_keeps(lang: str) -> set[tuple[str, str]]:
+    """Forms an audit round before 6 kept with no reason: written under the old brief, which
+    leaned towards keeping, so the new one reads them again."""
+    found = set()
+    with open(LEXICON / FOLDER[lang] / "audit.csv", newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            note, origin = (row.get("note") or "").strip(), row.get("origin") or ""
+            if row["target"].strip() == "=" and note in ("", "keep:") and "-r6-" not in origin and not row.get("when"):
+                found.add((lang, row["source"].strip().lower()))
     return found
 
 
@@ -308,8 +321,20 @@ def main() -> None:
     parser.add_argument("--seed", default="kept-cal")
     parser.add_argument("--lang", default="nob")
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--bare", action="store_true", help="forms: keep rows with no reason from rounds before 6")
+    parser.add_argument("--sample", type=int, help="forms --bare: this many at random, plus those in the open sample")
     args = parser.parse_args()
-    if args.command == "forms":
+    if args.command == "forms" and args.bare:
+        wanted = bare_keeps(args.lang)
+        if args.sample:
+            known = {(r["lang"], r["form"].lower()) for r in map(json.loads, open(OUT / "k1.open.jsonl", encoding="utf-8"))}
+            rest = sorted(wanted - known)
+            random.Random(args.seed).shuffle(rest)
+            wanted = (wanted & known) | set(rest[:args.sample])
+        forms = [f for f in build(wanted) if f["uses"] >= args.min]
+        (OUT / f"{args.name}.forms.json").write_text(json.dumps(forms, ensure_ascii=False, indent=0))
+        print(len(forms), "forms;", Counter(min(f["uses"], 20) for f in forms).most_common())
+    elif args.command == "forms":
         forms = [f for f in build(None, args.min) if f["lang"] == args.lang]
         (OUT / f"{args.name}.forms.json").write_text(json.dumps(forms, ensure_ascii=False, indent=0))
         print(len(forms), "forms;", sum(f["curated"] for f in forms), "in curated files;",
