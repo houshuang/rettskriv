@@ -83,6 +83,12 @@ def compound(bank: Bank, archaism: Archaism, word: str, parts: int) -> bool:
     return False
 
 
+def rule_decides(engine: Engine, source: str) -> bool:
+    """Whether a rule reads this form by itself (huggede: hugget; Kroppens: kroppens), so that
+    a keep row would only block the rule."""
+    return engine.weak_past(source) is not None or engine.genitive_base(source) is not None
+
+
 def keep_note(kind: str, target: str, note: str) -> str:
     return f"{kind}: {target} {note}".strip() if target else f"{kind}: {note}".strip()
 
@@ -197,7 +203,7 @@ def main() -> None:
                 elif check.get("agree", "").strip().lower() != "yes":
                     note = f"verifier disagreed ({check.get('target', '')}: {check.get('note', '')}); was {target}"
                     target = "="
-            if target == source:
+            if target == source or target == "=" and rule_decides(grammar, source):
                 continue
             if marker and target == "=" and "inbank" in verdict["shard"]:
                 continue

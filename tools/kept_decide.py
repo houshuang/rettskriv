@@ -245,9 +245,14 @@ def judge(name: str, who: str) -> None:
         raise SystemExit(f"{len(rows) - len(got)} words lack a verdict")
 
 
-def rejected(verdicts: list[str]) -> bool:
+# one reviewer called these a change of meaning against Bokmålsordboka, so it takes both:
+# engang is only «ikke engang» and «nå engang», and any other time is en gang
+SETTLED = {"en gang"}
+
+
+def rejected(verdicts: list[str], choice: str = "") -> bool:
     """An answer falls when one reviewer says it changes the meaning, or both find it wrong."""
-    return "meaning" in verdicts or all(v in ("meaning", "form") for v in verdicts)
+    return "meaning" in verdicts and choice not in SETTLED or all(v in ("meaning", "form") for v in verdicts)
 
 
 def reviewed() -> dict[tuple, bool]:
@@ -256,7 +261,8 @@ def reviewed() -> dict[tuple, bool]:
     for path in sorted(OUT.glob("s[0-9]*changed.jsonl")):
         read = [json.loads(path.with_name(f"{path.stem}.{who}.json").read_text()) for who in ("codex", "opus")]
         for r in map(json.loads, path.read_text(encoding="utf-8").splitlines()):
-            found[r["book"], r["piece"], r["path"], r["at"], r["after"].lower()] = rejected([v[str(r["n"])]["verdict"] for v in read])
+            found[r["book"], r["piece"], r["path"], r["at"], r["after"].lower()] = rejected(
+                [v[str(r["n"])]["verdict"] for v in read], r["after"].lower())
     return found
 
 

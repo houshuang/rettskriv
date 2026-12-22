@@ -349,6 +349,31 @@ build needs no model.
 Weighted together that is about −43%: halving needs about 4,000 more words. The interval is wide. The held part has now been read
 once more than planned, as totals only.
 
+## The last part: rare forms never audited (22 December 2026)
+
+Audit round 9 read the 11,715 forms with no decision or with a target the word bank had refused, nearly all used
+once or twice. Codex proposed 6,107 changes and Opus checked each. The 8,264 older questions whose stored answer
+no longer matched the engine were asked again ($0.20; two got no answer).
+
+- **Effect.** 5,497 more words are modernised than on main; 4 go back to their printed form.
+- **Review.** Both reviewers judged 5,423 changed words blind (the other changes were *en gang*, judged in step 3): 5,178 were right
+  to both, 35 (0.6%) wrong to both, 6 of those on the meaning. The rows and answers behind these and the other
+  objections that held were corrected or set to keep. The 169 words that changed again were judged blind too: none wrong to both.
+- ***ulne*** stands although both reviewers wanted *ullne*: only *ulne* is in the word bank.
+- ***omkuld: om kull*** follows Bokmålsordboka, which does not list *omkull*.
+- ***en gang*** now falls only when both reviewers object, which brought back 133 words (see step 3).
+- **Rules.** `ingest.py` writes no keep row for a form the grammar decides (*huggede, kroppens*); such rows turned
+  about 450 correct words back. *smuk* is no longer asked about. *Vorherre* keeps its capital. A name row is no
+  evidence that hyphenated words are syllables (*Let-paa-Taa*).
+
+| Part (`kept.py report --name k1 --now`) | At the start | After step 3 | Now | Change |
+|---|---:|---:|---:|---:|
+| Held | 59,900 | 32,000 | 27,700 | −54% |
+| Open | 60,800 | 35,700 | 29,900 | −51% |
+
+Both parts are now below half. The intervals are wide (±15,800 on the open part, ±29,500 on the held part), and the held part has now been read
+twice more than planned, as totals only.
+
 ## 11. Reproducing the figures
 
 Work in `/Users/stian/src/rettskriv-unchanged-words`, branch `sh/rettskriv-unchanged-words`. `out/` is not
