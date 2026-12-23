@@ -41,6 +41,16 @@ class NeverChangeMeaning(unittest.TestCase):
         for word in ("thi", "ei", "blot", "atter", "stedse"):
             self.assertEqual(modern(f"og {word} saa"), f"og {word} så", word)
 
+    def test_a_father_is_far_and_god_is_fader(self):
+        self.assertEqual(modern("han kyssede sin fader"), "han kysset sin far")
+        self.assertEqual(modern("og faderen sagde"), "og faren sa")
+        self.assertIn("Fader", modern("Gud Fader i Himmelen"))
+
+    def test_lidt_suffered_is_lidd(self):
+        self.assertEqual(modern("han har lidt for os"), "han har lidd for oss")
+        self.assertEqual(modern("levet og lidt"), "levet og lidd")
+        self.assertEqual(modern("lidt efter lidt"), "litt etter litt")
+
     def test_a_reader_decides_the_capital(self):
         engine = Engine("nob")
         def read(text, word, form):
