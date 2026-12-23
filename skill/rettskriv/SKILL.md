@@ -58,6 +58,26 @@ Do this when, and only when, the whole text has been read against the print. An 
 **A report only proposes.** Do not edit `lexicon/` or the rules from it. The finished text is no independent answer
 key: when rettskriv made the first draft, errors that both share do not show.
 
+## Words the tool cannot settle
+
+Three steps, each only for what the one before leaves open. Never have an agent read every sentence.
+
+1. The engine decides by rule and flags its doubts (`rettskriv/doubt.py`).
+2. A small decision model answers them from a window of words (`tools/resolve.py`, paid per question but cheap).
+3. An agent reads what is still open. That is a word still as printed, one the model never saw, or one where an
+   unsure model and the engine disagree in more than a variant spelling.
+
+   ```sh
+   python3 tools/escalate.py packets --name NAME --form 'ede$' --size 360    # needs RETTSKRIV_CORPUS
+   # one agent per packet, with docs/briefs/escalate.md; each writes answers-NN.json beside packet-NN.json
+   python3 tools/escalate.py store --name NAME
+   ```
+
+- Try one or two packets first, with some questions whose answers are known. Do not tell the readers which.
+- Read the forms that were not among the options before storing.
+- Run it in a checkout that has the same `data/cache/` as the one that builds the books. Without the stored word
+  frequencies the engine writes other forms, and the answers do not apply.
+
 ## Working through reports
 
 Only when the user asks for it. New forms go through the usual audit (`docs/how-it-works.md`, `docs/briefs/audit.md`).

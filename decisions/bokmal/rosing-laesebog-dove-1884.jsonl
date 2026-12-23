@@ -374,6 +374,7 @@
 {"piece": "071", "path": "blocks/9/text", "hash": "2439afde54b2", "at": 4, "from": "ved", "to": "vet", "kind": "reading", "choice": "vet", "p": 0.903}
 {"piece": "072", "path": "blocks/12/text", "hash": "edd1dd4f9cd7", "at": 5, "from": "tegnede", "to": "tegnet", "kind": "inflection", "choice": "tegnet", "p": 0.872}
 {"piece": "072", "path": "blocks/12/text", "hash": "edd1dd4f9cd7", "at": 21, "from": "tegnede", "to": "tegnede", "kind": "reading", "choice": "tegnet", "p": 0.538}
+{"piece": "072", "path": "blocks/12/text", "hash": "edd1dd4f9cd7", "at": 21, "from": "tegnede", "to": "tegnede", "kind": "read", "choice": "tegnet", "p": 1.0}
 {"piece": "072", "path": "blocks/14/text", "hash": "f33a3296bc77", "at": 43, "from": "lige", "to": "like", "kind": "reading", "choice": "like", "p": 0.912}
 {"piece": "072", "path": "blocks/2/text", "hash": "5bf5eeba0226", "at": 22, "from": "sidder", "to": "sitter", "kind": "inflection", "choice": "sitter", "p": 0.999}
 {"piece": "072", "path": "blocks/5/text", "hash": "9805e80a4322", "at": 26, "from": "græder", "to": "gråter", "kind": "reading", "choice": "gråter", "p": 0.982}
@@ -668,6 +669,7 @@
 {"piece": "099", "path": "blocks/1/text", "hash": "0b231b92226c", "at": 125, "from": "lukkede", "to": "lukket", "kind": "inflection", "choice": "lukket", "p": 0.924}
 {"piece": "100", "path": "blocks/0/lines", "hash": "95954bbad285", "at": 12, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.905}
 {"piece": "100", "path": "blocks/0/lines", "hash": "95954bbad285", "at": 32, "from": "pikkede", "to": "pikkede", "kind": "reading", "choice": "pikket", "p": 0.825}
+{"piece": "100", "path": "blocks/0/lines", "hash": "95954bbad285", "at": 32, "from": "pikkede", "to": "pikkede", "kind": "read", "choice": "pikket", "p": 1.0}
 {"piece": "100", "path": "blocks/0/lines", "hash": "95954bbad285", "at": 60, "from": "bad", "to": "bad", "kind": "kept-verb", "choice": "ba", "p": 0.832}
 {"piece": "100", "path": "blocks/0/lines", "hash": "95954bbad285", "at": 76, "from": "luk", "to": "lukk", "kind": "reading", "choice": "lukk", "p": 0.895}
 {"piece": "100", "path": "blocks/1/lines", "hash": "70249cf019dc", "at": 14, "from": "sig", "to": "seg", "kind": "reading", "choice": "seg", "p": 0.964}

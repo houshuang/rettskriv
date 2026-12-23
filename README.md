@@ -154,7 +154,8 @@ for aa and lowered noun capitals. **Decisions** (`decisions/<lang>/<book>.jsonl`
 form an old ending stands for, which of two readings a form has). `lexicon/<norm>/choices.tsv`
 adds readings the lexicon alone does not offer (landsmål *aa*: å, og or på). Bokmål
 and nynorsk have their own thresholds and never-decided forms (`rettskriv/decisions.py`);
-`tools/resolve.py --lang nno` answers the nynorsk texts. The build reports how many
+`tools/resolve.py --lang nno` answers the nynorsk texts. What the model leaves open goes to an
+agent that reads the passage (`tools/escalate.py`, `docs/briefs/escalate.md`). The build reports how many
 stored answers and labels still match the corpus, so a changed text or engine shows up as
 a drop. Without them the engine runs deterministically; `tools/build.py --no-labels
 --no-decisions` does that.
