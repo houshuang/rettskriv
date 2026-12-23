@@ -15,6 +15,7 @@ For each n in `questions`, write the form today's bokmål needs in that sentence
   (*vare* → *var*). Neuter plurals take none (*varme lande* → *land*, *flere digte* → *dikt*), others do (*love* → *lover*).
 - *I, Eder, Eders* are *dere, dere, deres*, also to one person. *Enda* strengthens a comparative or adds more of something,
   *ennå* is time (*ennå i sju år*). *Ilde* is *ille*, and *end* meaning still is *ennå*.
+- *Lidt* is *litt* (a little) or *lidd* (suffered). *Vide* is *vite* or *vet* (know), or stays (wide).
 - A wish or instruction in the third person keeps the base form (*Gud velsigne deg*, *læreren la barna lese*).
 - the printed form itself, when it is right today, is a name or another language, is cited as a word, or has no
   modern form.

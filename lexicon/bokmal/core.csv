@@ -71,8 +71,8 @@ mod,mot,,,core
 derimod,derimot,,,core
 medens,mens,,,core
 blandt,blant,,,core
-lidt,=,prev=og;prev2=levet|levd|leved,levet og lidt: lived and suffered (lide),core
-lidt,=,prev=have|havde|har|hadde|blevet|haver|harr,har lidt: suffered or has a little,core
+lidt,lidd,prev=og;prev2=levet|levd|leved,levet og lidt: lived and suffered (lide),core
+lidt,lidd,prev=have|havde|har|hadde|blevet|haver|harr,har lidt: suffered or has a little,core
 lidt,litt,,,core
 lidet,lite,,,core
 liden,liten,,,core
@@ -363,9 +363,9 @@ hus,hus,,,core
 børn,barn,,plural,core
 børnene,barna,,,core
 børnenes,barnas,,,core
-fader,far,notprev=gud|vor|himmelske|hellige|kjære;mid,,core
+fader,fader,notprev=gud|vor|himmelske|hellige|kjære;mid,,core
 fader,=,,,core
-faderen,faren,,,core
+faderen,=,,"faren is the danger, and wrong for God",core
 moder,=,cap;mid;nouncaps;prev=eller|og|nye|den|de|disse,Moder = fashions after these,acceptance
 moder,mor,,,core
 moderen,moren,,,core

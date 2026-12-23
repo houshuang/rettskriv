@@ -54,7 +54,7 @@ NAME_SHARE = 0.5
 NAME_NOTE = re.compile(r"\bname", re.I)
 PRINTED_NOTE = re.compile(r"^as printed\b", re.I)  # kept with aa too: the å form reads as another word today
 # kept spellings whose capital usually means God or Scripture (den himmelske Faders, i Bibelen)
-SACRED_KEPT = {"faderen", "faders", "faderens", "sønnen", "sønnens", "herres", "frelsers",
+SACRED_KEPT = {"fader", "faderen", "faders", "faderens", "sønnen", "sønnens", "herres", "frelsers",
                "bibelen", "bibelens", "skriften", "skriftens", "almægtige"}
 PARTICLES = {"prep", "adv", "konj", "sbu", "interj"}
 PATRONYMIC = ("søn", "sen", "son", "datter", "dotter", "døtter")
@@ -77,7 +77,7 @@ BIBLE_BOOKS = {"Mos", "Jos", "Dom", "Sam", "Kong", "Kg", "Krøn", "Esr", "Neh", 
                "Luk", "Luc", "Joh", "Ap", "Apg", "Rom", "Kor", "Cor", "Gal", "Ef", "Eph", "Fil", "Phil", "Kol",
                "Col", "Thess", "Tess", "Tim", "Tit", "Hebr", "Ebr", "Jak", "Pet", "Petr", "Jud", "Aab", "Åp"}
 # modern forms written in lower case wherever the old one had a capital
-ALWAYS_LOWER = {"eks"}
+ALWAYS_LOWER = {"fader", "eks"}
 KEEP_CAPITAL = {"gud", "guds", "herren", "herrens", "herre", "vorherre", "vorherres", "jesus", "jesu", "kristus", "kristi",
                 "christus", "christi", "de", "dem", "deres", "frelseren", "frelserens",
                 "høieste", "høiestes", "høyeste", "høyestes", "almægtige", "allmektige",  # den Høiestes Kraft: God

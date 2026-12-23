@@ -527,6 +527,7 @@
 {"piece": "017", "path": "blocks/8/lines", "hash": "f42e4920d8c2", "at": 240, "from": "tie", "to": "tie", "kind": "kept-verb", "choice": "tier", "p": 0.796}
 {"piece": "017", "path": "blocks/9/lines", "hash": "2925bf5dd1b4", "at": 69, "from": "boe", "to": "bo", "kind": "inflection", "choice": "bo", "p": 0.882}
 {"piece": "018", "path": "blocks/0/lines", "hash": "0480ff79ba85", "at": 82, "from": "vide", "to": "vide", "kind": "kept-verb", "choice": "vite", "p": 0.619}
+{"piece": "018", "path": "blocks/0/lines", "hash": "0480ff79ba85", "at": 82, "from": "vide", "to": "vide", "kind": "read", "choice": "vite", "p": 1.0}
 {"piece": "018", "path": "blocks/1/lines", "hash": "8da574379e0e", "at": 97, "from": "Ved", "to": "Ved", "kind": "reading", "choice": "Ved", "p": 0.62}
 {"piece": "018", "path": "blocks/2/lines", "hash": "e1e3bb09a487", "at": 11, "from": "sidder", "to": "sitter", "kind": "inflection", "choice": "sitter", "p": 0.995}
 {"piece": "018", "path": "blocks/2/lines", "hash": "e1e3bb09a487", "at": 95, "from": "Regnen", "to": "Regnen", "kind": "kept-word", "choice": "regnet", "p": 0.903}
@@ -780,6 +781,7 @@
 {"piece": "023", "path": "blocks/14/text", "hash": "3a39effdd1a3", "at": 38, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.989}
 {"piece": "023", "path": "blocks/15/caption", "hash": "efa1230dd86c", "at": 63, "from": "Fez", "to": "Fez", "kind": "reading", "choice": "Fez", "p": 0.839}
 {"piece": "023", "path": "blocks/15/caption", "hash": "efa1230dd86c", "at": 370, "from": "Høi", "to": "Høi", "kind": "kept-word", "choice": "høy", "p": 0.633}
+{"piece": "023", "path": "blocks/15/caption", "hash": "efa1230dd86c", "at": 370, "from": "Høi", "to": "Høi", "kind": "read", "choice": "Høy", "p": 1.0}
 {"piece": "023", "path": "blocks/15/caption", "hash": "efa1230dd86c", "at": 444, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.728}
 {"piece": "023", "path": "blocks/17/caption", "hash": "e6fcd11050f0", "at": 418, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.874}
 {"piece": "023", "path": "blocks/19/caption", "hash": "4607e682e4ee", "at": 1145, "from": "Søen", "to": "sjøen", "kind": "reading", "choice": "sjøen", "p": 0.682}

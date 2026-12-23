@@ -76,6 +76,7 @@
 {"piece": "003", "path": "blocks/26/text", "hash": "624da75afa74", "at": 37, "from": "give", "to": "gi", "kind": "inflection", "choice": "gi", "p": 0.653}
 {"piece": "003", "path": "blocks/26/text", "hash": "624da75afa74", "at": 97, "from": "bevare", "to": "bevare", "kind": "kept-verb", "choice": "bevarer", "p": 0.569}
 {"piece": "003", "path": "blocks/28/text", "hash": "e7c37b2451a5", "at": 123, "from": "vide", "to": "vide", "kind": "kept-verb", "choice": "vite", "p": 0.283}
+{"piece": "003", "path": "blocks/28/text", "hash": "e7c37b2451a5", "at": 123, "from": "vide", "to": "vide", "kind": "read", "choice": "vide", "p": 1.0}
 {"piece": "003", "path": "blocks/29/text", "hash": "b7a663d1599d", "at": 55, "from": "dit", "to": "ditt", "kind": "reading", "choice": "ditt", "p": 0.917}
 {"piece": "003", "path": "blocks/29/text", "hash": "b7a663d1599d", "at": 63, "from": "fremtræder", "to": "fremtrer", "kind": "inflection", "choice": "fremtrer", "p": 0.983}
 {"piece": "003", "path": "blocks/29/text", "hash": "b7a663d1599d", "at": 79, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.75}
@@ -634,6 +635,7 @@
 {"piece": "004", "path": "blocks/269/text", "hash": "9e92c1768f7a", "at": 33, "from": "tend", "to": "tend", "kind": "reading", "choice": "tenn", "p": 0.96}
 {"piece": "004", "path": "blocks/27/text", "hash": "ccbb94bc7e7e", "at": 46, "from": "dit", "to": "ditt", "kind": "reading", "choice": "ditt", "p": 0.87}
 {"piece": "004", "path": "blocks/27/text", "hash": "ccbb94bc7e7e", "at": 86, "from": "vide", "to": "vide", "kind": "kept-verb", "choice": "vidt", "p": 0.623}
+{"piece": "004", "path": "blocks/27/text", "hash": "ccbb94bc7e7e", "at": 86, "from": "vide", "to": "vide", "kind": "read", "choice": "vide", "p": 1.0}
 {"piece": "004", "path": "blocks/27/text", "hash": "ccbb94bc7e7e", "at": 107, "from": "vanke", "to": "vanke", "kind": "kept-verb", "choice": "vanker", "p": 0.813}
 {"piece": "004", "path": "blocks/27/text", "hash": "ccbb94bc7e7e", "at": 114, "from": "Bringe", "to": "Bringe", "kind": "kept-verb", "choice": "bringer", "p": 0.797}
 {"piece": "004", "path": "blocks/270/text", "hash": "bee2f1d8de88", "at": 81, "from": "os", "to": "oss", "kind": "reading", "choice": "oss", "p": 0.872}
