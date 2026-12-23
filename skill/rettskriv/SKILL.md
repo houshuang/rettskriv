@@ -75,6 +75,10 @@ Three steps, each only for what the one before leaves open. Never have an agent 
 
 - Try one or two packets first, with some questions whose answers are known. Do not tell the readers which.
 - Read the forms that were not among the options before storing.
+- Then list the words the readers answered in more than one way, and read the rarer answers. Readers differ on points the
+  brief leaves open, and sometimes correct a misprint; keep what is printed there.
+- *At, anden, lidt, fader* and a few more are left to the rules, because the small model reads them badly
+  (`UNDECIDED` in `rettskriv/decisions.py`). `--ruled` includes them.
 - Run it in a checkout that has the same `data/cache/` as the one that builds the books. Without the stored word
   frequencies the engine writes other forms, and the answers do not apply.
 
