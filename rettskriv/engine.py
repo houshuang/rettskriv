@@ -843,8 +843,10 @@ class Engine:
         for t in tokens:
             answer = decided.get(t.start) if decided and t.word and t.reason != "protected" else None
             if answer and answer[0] == t.text and answer[1] == t.out:
-                # a chosen form takes the case the engine gives any modern form (Sag → sak)
-                chosen = answer[2] if answer[3] == "capital" else self.case(t, answer[2].lower())
+                # a chosen form takes the case the engine gives any modern form (Sag → sak), but one from a
+                # reader keeps its own inside a sentence: Eders is deres to several people
+                own = answer[3] == "capital" or answer[3] == "read" and not (t.initial or t.upper)
+                chosen = answer[2] if own else self.case(t, answer[2].lower())
                 t.out, t.reason = chosen, f"decision:{answer[3]}"
         if dialect:
             for t in tokens:

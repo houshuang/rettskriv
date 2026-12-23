@@ -41,6 +41,15 @@ class NeverChangeMeaning(unittest.TestCase):
         for word in ("thi", "ei", "blot", "atter", "stedse"):
             self.assertEqual(modern(f"og {word} saa"), f"og {word} så", word)
 
+    def test_a_reader_decides_the_capital(self):
+        engine = Engine("nob")
+        def read(text, word, form):
+            now = next(k.out for k in engine.modernise(text).tokens if k.text == word)
+            return engine.modernise(text, decided={text.index(word): (word, now, form, "read")}).text
+        self.assertIn("alle deres ", read("Han tilgav alle Eders Synder.", "Eders", "deres"))
+        self.assertIn("den Annens", read("under Frederik den Andens Død", "Andens", "Annens"))
+        self.assertTrue(read("Eders Synder ere tilgivne.", "Eders", "deres").startswith("Deres"))
+
     def test_at_is_the_infinitive_marker_before_old_infinitives(self):
         engine = Engine("nob")
         for text, marker in (("for at troe paa den Herre", "for å"), ("som lærte at skyde og løbe", "lærte å"),
