@@ -490,8 +490,8 @@
 {"piece": "066", "path": "blocks/0/text", "hash": "e5629d43bb1e", "at": 1156, "from": "Tallerkenerne", "to": "Tallerkenerne", "kind": "reading", "choice": "Tallerkenene", "p": 0.829}
 {"piece": "066", "path": "blocks/0/text", "hash": "e5629d43bb1e", "at": 1175, "from": "tager", "to": "tar", "kind": "inflection", "choice": "tar", "p": 1.0}
 {"piece": "066", "path": "blocks/1/text", "hash": "7ada1bee7215", "at": 10, "from": "Gange", "to": "ganger", "kind": "reading", "choice": "ganger", "p": 0.918}
-{"piece": "066", "path": "nav_title", "hash": "a5ec4c003f51", "at": 8, "from": "dækkede", "to": "dekket", "kind": "inflection", "choice": "dekte", "p": 0.5}
-{"piece": "066", "path": "title", "hash": "a5ec4c003f51", "at": 8, "from": "dækkede", "to": "dekket", "kind": "inflection", "choice": "dekte", "p": 0.5}
+{"piece": "066", "path": "nav_title", "hash": "a5ec4c003f51", "at": 8, "from": "dækkede", "to": "dækkede", "kind": "weak-past", "choice": "dekte", "p": 0.5}
+{"piece": "066", "path": "title", "hash": "a5ec4c003f51", "at": 8, "from": "dækkede", "to": "dækkede", "kind": "weak-past", "choice": "dekte", "p": 0.5}
 {"piece": "067", "path": "blocks/0/text", "hash": "2f6d5b0f36b1", "at": 18, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.954}
 {"piece": "067", "path": "blocks/0/text", "hash": "2f6d5b0f36b1", "at": 25, "from": "Vandpost", "to": "Vandpost", "kind": "reading", "choice": "Vannpost", "p": 0.94}
 {"piece": "067", "path": "blocks/0/text", "hash": "2f6d5b0f36b1", "at": 55, "from": "Vandposten", "to": "Vandposten", "kind": "reading", "choice": "Vannposten", "p": 0.882}

@@ -123,6 +123,14 @@ remain areas to check when evaluating a new corpus.
   they are detected as another language; a passage that discusses old spelling loses its
   point.
 
+## Reporting back
+
+A text that someone has corrected against the print shows what rettskriv misses.
+`python3 -m tools.report_back texts.jsonl --title "…"` compares the two and writes a report
+with every difference, grouped by form and by the rule behind it. The report only proposes:
+forms still go through the audit. [`skill/rettskriv/SKILL.md`](skill/rettskriv/SKILL.md) tells
+coding agents how to use the tool and when to report.
+
 ## How it works
 
 Per word, in order: a curated, context-conditioned lexicon; name protection; forms

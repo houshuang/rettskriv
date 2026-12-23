@@ -571,7 +571,7 @@
 {"piece": "004", "path": "blocks/258/text", "hash": "23c70fb03aba", "at": 179, "from": "bære", "to": "bære", "kind": "kept-verb", "choice": "bære", "p": 0.818}
 {"piece": "004", "path": "blocks/259/text", "hash": "227fab93ec87", "at": 7, "from": "veed", "to": "vet", "kind": "reading", "choice": "vet", "p": 0.925}
 {"piece": "004", "path": "blocks/26/text", "hash": "75be1c95a840", "at": 26, "from": "fortælle", "to": "fortelle", "kind": "inflection", "choice": "forteller", "p": 0.712}
-{"piece": "004", "path": "blocks/26/text", "hash": "75be1c95a840", "at": 64, "from": "hvælvede", "to": "hvelvet", "kind": "inflection", "choice": "hvelvet", "p": 0.507}
+{"piece": "004", "path": "blocks/26/text", "hash": "75be1c95a840", "at": 64, "from": "hvælvede", "to": "hvælvede", "kind": "weak-past", "choice": "hvelvet", "p": 0.507}
 {"piece": "004", "path": "blocks/26/text", "hash": "75be1c95a840", "at": 110, "from": "Hære", "to": "hærer", "kind": "reading", "choice": "hærer", "p": 0.844}
 {"piece": "004", "path": "blocks/26/text", "hash": "75be1c95a840", "at": 120, "from": "os", "to": "oss", "kind": "reading", "choice": "oss", "p": 0.936}
 {"piece": "004", "path": "blocks/26/text", "hash": "75be1c95a840", "at": 155, "from": "dit", "to": "ditt", "kind": "reading", "choice": "ditt", "p": 0.96}
@@ -1160,7 +1160,7 @@
 {"piece": "005", "path": "blocks/23/text", "hash": "44fd8a433db6", "at": 177, "from": "kunde", "to": "kunne", "kind": "reading", "choice": "kunne", "p": 0.926}
 {"piece": "005", "path": "blocks/23/text", "hash": "44fd8a433db6", "at": 192, "from": "bede", "to": "bede", "kind": "kept-verb", "choice": "be", "p": 0.754}
 {"piece": "005", "path": "blocks/23/text", "hash": "44fd8a433db6", "at": 222, "from": "sig", "to": "seg", "kind": "reading", "choice": "seg", "p": 0.929}
-{"piece": "005", "path": "blocks/24/text", "hash": "05f8d911b2e3", "at": 85, "from": "besværede", "to": "besværet", "kind": "inflection", "choice": "besværte", "p": 0.563}
+{"piece": "005", "path": "blocks/24/text", "hash": "05f8d911b2e3", "at": 85, "from": "besværede", "to": "besværede", "kind": "weak-past", "choice": "besværte", "p": 0.563}
 {"piece": "005", "path": "blocks/24/text", "hash": "05f8d911b2e3", "at": 113, "from": "vederkvæge", "to": "vederkvege", "kind": "inflection", "choice": "vederkvege", "p": 0.834}
 {"piece": "005", "path": "blocks/24/text", "hash": "05f8d911b2e3", "at": 172, "from": "udelukke", "to": "utelukke", "kind": "inflection", "choice": "utelukke", "p": 0.909}
 {"piece": "005", "path": "blocks/24/text", "hash": "05f8d911b2e3", "at": 212, "from": "sukke", "to": "sukke", "kind": "kept-verb", "choice": "sukke", "p": 0.751}

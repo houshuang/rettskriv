@@ -229,6 +229,12 @@ class RejectedTargets(unittest.TestCase):
         self.assertIn(", anseet en", modern("vanskelig at lære udenad, anseet en Trediedeel deraf er indcirklet"))
         self.assertIn("en ansett mann", modern("han var en anseet Mand"))
 
+    def test_a_participle_with_two_modern_forms_is_not_read_as_a_past_tense(self):
+        # begrundede is begrunnede or begrunnet, so the respelling alone settles nothing
+        self.assertNotIn("begrunnet", modern("mange Mænds i Erfaring begrundede Stemmer"))
+        self.assertNotIn("understreket", modern("rette de understregede Feil"))
+        self.assertIn("stadfestet seg", modern("Dette stadfæstede sig i Tydskland"))
+
     def test_a_predicate_participle_takes_no_ede(self):
         self.assertIn("tjeldet", modern("blev Skaalens Vægge tjældede eller klædte med Tjæld"))
 
