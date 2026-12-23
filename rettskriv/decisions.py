@@ -21,7 +21,9 @@ DECISIONS = ROOT / "decisions"
 # and 7% overturn a right word, nearly all inside dialect passages the engine modernises anyway
 # kept-word, kept-verb: words the engine leaves as printed, asked with the audit's readings
 # (tools/kept_decide.py); set on half the books and checked on the other half, 22 Dec 2026
-THRESHOLDS = {"nob": {"reading": 0.9, "inflection": 0.8, "capital": 0.95, "kept-word": 0.7, "kept-verb": 0.9},
+# weak-past: -ede words the engine leaves because they are a past tense or a participle
+# (begrundede); there is no engine answer to overrule, so a less certain one is enough
+THRESHOLDS = {"nob": {"weak-past": 0.7, "reading": 0.9, "inflection": 0.8, "capital": 0.95, "kept-word": 0.7, "kept-verb": 0.9},
               "nno": {"reading": 0.8, "inflection": 0.8, "capital": 0.95}}
 # forms whose readings turn on sense or syntax the model judged badly in review (2 Dec 2026):
 # at (å only before an infinitive), vide (vet, vite), andet/anden (annet, andre, annen),

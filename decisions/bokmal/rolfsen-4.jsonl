@@ -126,7 +126,7 @@
 {"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1016, "from": "trænger", "to": "trenger", "kind": "inflection", "choice": "trenger", "p": 0.996}
 {"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1024, "from": "vandet", "to": "vannet", "kind": "inflection", "choice": "vannet", "p": 0.838}
 {"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1080, "from": "skibet", "to": "skipet", "kind": "inflection", "choice": "skipet", "p": 0.7}
-{"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1118, "from": "indrettede", "to": "innrettet", "kind": "inflection", "choice": "innrettete", "p": 0.405}
+{"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1118, "from": "indrettede", "to": "indrettede", "kind": "weak-past", "choice": "innrettede", "p": 0.405}
 {"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1152, "from": "end", "to": "enn", "kind": "reading", "choice": "enn", "p": 0.982}
 {"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1240, "from": "baade", "to": "både", "kind": "reading", "choice": "både", "p": 0.959}
 {"piece": "003", "path": "blocks/14/text", "hash": "f9edb676b160", "at": 1328, "from": "endnu", "to": "ennå", "kind": "reading", "choice": "ennå", "p": 0.68}
@@ -1660,7 +1660,7 @@
 {"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 107, "from": "taget", "to": "tatt", "kind": "inflection", "choice": "tatt", "p": 0.998}
 {"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 113, "from": "sig", "to": "seg", "kind": "reading", "choice": "seg", "p": 0.975}
 {"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 156, "from": "bænket", "to": "benket", "kind": "inflection", "choice": "benket", "p": 0.759}
-{"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 188, "from": "vævede", "to": "vevet", "kind": "inflection", "choice": "vevde", "p": 0.781}
+{"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 188, "from": "vævede", "to": "vævede", "kind": "weak-past", "choice": "vevde", "p": 0.781}
 {"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 365, "from": "rum", "to": "rom", "kind": "reading", "choice": "rom", "p": 0.954}
 {"piece": "018", "path": "blocks/10/text", "hash": "ac93bbbefad2", "at": 390, "from": "taget", "to": "taket", "kind": "reading", "choice": "taket", "p": 0.956}
 {"piece": "018", "path": "blocks/11/text", "hash": "71d193d6de99", "at": 65, "from": "lige", "to": "like", "kind": "reading", "choice": "like", "p": 0.951}
@@ -2358,7 +2358,7 @@
 {"piece": "029", "path": "blocks/4/text", "hash": "e01e73b93b11", "at": 924, "from": "tyve", "to": "tyve", "kind": "kept-verb", "choice": "tjue", "p": 0.941}
 {"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 8, "from": "skjemted", "to": "skjemted", "kind": "reading", "choice": "skjemtet", "p": 0.78}
 {"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 90, "from": "skjemted", "to": "skjemted", "kind": "reading", "choice": "skjemtet", "p": 0.806}
-{"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 224, "from": "udstoppede", "to": "utstoppet", "kind": "inflection", "choice": "utstoppede", "p": 0.588}
+{"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 224, "from": "udstoppede", "to": "udstoppede", "kind": "weak-past", "choice": "utstoppede", "p": 0.588}
 {"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 352, "from": "siger", "to": "sier", "kind": "inflection", "choice": "sier", "p": 1.0}
 {"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 394, "from": "kaarderne", "to": "kaarderne", "kind": "reading", "choice": "kårdene", "p": 0.91}
 {"piece": "029", "path": "blocks/5/text", "hash": "24f244e9f165", "at": 447, "from": "sig", "to": "seg", "kind": "reading", "choice": "seg", "p": 0.897}
@@ -2392,7 +2392,7 @@
 {"piece": "029", "path": "blocks/9/text", "hash": "8d035d4bd5c6", "at": 475, "from": "hun", "to": "hun", "kind": "reading", "choice": "hun", "p": 0.979}
 {"piece": "029", "path": "blocks/9/text", "hash": "8d035d4bd5c6", "at": 521, "from": "hun", "to": "hun", "kind": "reading", "choice": "hun", "p": 0.974}
 {"piece": "029", "path": "notes/1/text", "hash": "996154536da7", "at": 47, "from": "indvævet", "to": "indvævet", "kind": "reading", "choice": "innvevet", "p": 0.939}
-{"piece": "029", "path": "notes/2/text", "hash": "e8a205c0d69a", "at": 9, "from": "sammenføiede", "to": "sammenføyet", "kind": "inflection", "choice": "sammenføyde", "p": 0.456}
+{"piece": "029", "path": "notes/2/text", "hash": "e8a205c0d69a", "at": 9, "from": "sammenføiede", "to": "sammenføiede", "kind": "weak-past", "choice": "sammenføyde", "p": 0.456}
 {"piece": "029", "path": "notes/2/text", "hash": "e8a205c0d69a", "at": 150, "from": "end", "to": "enn", "kind": "reading", "choice": "enn", "p": 0.965}
 {"piece": "029", "path": "notes/2/text", "hash": "e8a205c0d69a", "at": 204, "from": "fin", "to": "fin", "kind": "kept-word", "choice": "fin", "p": 0.804}
 {"piece": "029", "path": "notes/2/text", "hash": "e8a205c0d69a", "at": 341, "from": "sig", "to": "seg", "kind": "reading", "choice": "seg", "p": 0.978}
@@ -4497,7 +4497,7 @@
 {"piece": "060", "path": "blocks/10/lines", "hash": "4cdb6415607f", "at": 99, "from": "flok", "to": "flokk", "kind": "reading", "choice": "flokk", "p": 0.952}
 {"piece": "060", "path": "blocks/10/lines", "hash": "4cdb6415607f", "at": 152, "from": "tænke", "to": "tenke", "kind": "inflection", "choice": "tenke", "p": 0.901}
 {"piece": "060", "path": "blocks/11/lines", "hash": "2f92f7a7b87d", "at": 3, "from": "styrtede", "to": "styrtet", "kind": "inflection", "choice": "styrtet", "p": 0.936}
-{"piece": "060", "path": "blocks/11/lines", "hash": "2f92f7a7b87d", "at": 53, "from": "rugede", "to": "ruget", "kind": "inflection", "choice": "ruget", "p": 0.833}
+{"piece": "060", "path": "blocks/11/lines", "hash": "2f92f7a7b87d", "at": 53, "from": "rugede", "to": "rugede", "kind": "weak-past", "choice": "ruget", "p": 0.833}
 {"piece": "060", "path": "blocks/11/lines", "hash": "2f92f7a7b87d", "at": 97, "from": "stande", "to": "stande", "kind": "kept-verb", "choice": "stå", "p": 0.505}
 {"piece": "060", "path": "blocks/11/lines", "hash": "2f92f7a7b87d", "at": 286, "from": "taget", "to": "taget", "kind": "reading", "choice": "tatt", "p": 0.754}
 {"piece": "060", "path": "blocks/11/lines", "hash": "2f92f7a7b87d", "at": 286, "from": "taget", "to": "taget", "kind": "kept-word", "choice": "taket", "p": 0.545}
@@ -4521,7 +4521,7 @@
 {"piece": "060", "path": "blocks/3/lines", "hash": "178400e33b73", "at": 169, "from": "tit", "to": "tit", "kind": "kept-word", "choice": "titt", "p": 0.908}
 {"piece": "060", "path": "blocks/3/lines", "hash": "178400e33b73", "at": 202, "from": "ridt", "to": "ridt", "kind": "reading", "choice": "ritt", "p": 0.965}
 {"piece": "060", "path": "blocks/4/lines", "hash": "accf5da394ec", "at": 177, "from": "hal", "to": "hal", "kind": "kept-word", "choice": "hall", "p": 0.693}
-{"piece": "060", "path": "blocks/4/lines", "hash": "accf5da394ec", "at": 184, "from": "dækkede", "to": "dekket", "kind": "inflection", "choice": "dekte", "p": 0.787}
+{"piece": "060", "path": "blocks/4/lines", "hash": "accf5da394ec", "at": 184, "from": "dækkede", "to": "dækkede", "kind": "weak-past", "choice": "dekte", "p": 0.787}
 {"piece": "060", "path": "blocks/5/lines", "hash": "1f95222f5986", "at": 10, "from": "durede", "to": "duret", "kind": "inflection", "choice": "duret", "p": 0.718}
 {"piece": "060", "path": "blocks/5/lines", "hash": "1f95222f5986", "at": 49, "from": "traadte", "to": "trådte", "kind": "inflection", "choice": "trådte", "p": 0.879}
 {"piece": "060", "path": "blocks/5/lines", "hash": "1f95222f5986", "at": 190, "from": "hop", "to": "hop", "kind": "reading", "choice": "hopp", "p": 0.921}
@@ -4545,7 +4545,7 @@
 {"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 130, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.97}
 {"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 182, "from": "flok", "to": "flokk", "kind": "reading", "choice": "flokk", "p": 0.911}
 {"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 187, "from": "blottede", "to": "blottet", "kind": "inflection", "choice": "blottet", "p": 0.872}
-{"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 203, "from": "graanede", "to": "grånet", "kind": "inflection", "choice": "grånede", "p": 0.492}
+{"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 203, "from": "graanede", "to": "graanede", "kind": "weak-past", "choice": "grånede", "p": 0.492}
 {"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 255, "from": "tog", "to": "tok", "kind": "reading", "choice": "tok", "p": 0.874}
 {"piece": "060", "path": "blocks/9/lines", "hash": "f0a896c776df", "at": 267, "from": "skjødet", "to": "skjødet", "kind": "kept-word", "choice": "skjødet", "p": 0.527}
 {"piece": "060", "path": "notes/0/text", "hash": "33fc372ddc7d", "at": 115, "from": "betyder", "to": "betyr", "kind": "inflection", "choice": "betyr", "p": 0.999}

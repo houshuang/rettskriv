@@ -53,13 +53,17 @@ Do this when, and only when, the whole text has been read against the print. An 
    - suspected bugs: a pattern with three places, not single words
    - editorial choices, so that nobody audits them
    - slips found in the book
-5. Tell Stian the report's path, the share of needed changes it made, and the suspected bugs.
+5. Tell the user the report's path, the share of needed changes it made, and the suspected bugs.
 
 **A report only proposes.** Do not edit `lexicon/` or the rules from it. The finished text is no independent answer
 key: when rettskriv made the first draft, errors that both share do not show.
 
 ## Working through reports
 
-Only when Stian asks for it. New forms go through the usual audit (`docs/how-it-works.md`, `docs/briefs/audit.md`).
+Only when the user asks for it. New forms go through the usual audit (`docs/how-it-works.md`, `docs/briefs/audit.md`).
 A rule change needs a failing test first, then a replay over all the school books: one author says little about the
-others. `tools/replay_book.py` replays one book with either version. Judge a sample of the places that differ.
+others. `tools/replay_book.py` replays one book with either version. Judge a sample of the places that differ, and run
+`python3 -m tools.gold` with and without `--labels --decisions`.
+
+A stored answer in `decisions/` applies only while the engine gives the output it was asked about. A rule change
+therefore switches off answers without a warning: count them, and carry them over or ask again.

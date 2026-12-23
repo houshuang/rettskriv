@@ -354,7 +354,10 @@ class Engine:
         past = self.weak_past(low) if low not in self.lexicon else None
         if past:
             respelled = self.modern_lower(low)
-            adjective = respelled is not None and "adj:part" in self.bank.tags(respelled)
+            # begrundede has two modern forms (begrunnede, begrunnet), so no single respelling:
+            # the participle built from the past form tells whether it can be an adjective
+            participle = past[:-2] + "ede" if past.endswith("et") else None
+            adjective = any(form and "adj:part" in self.bank.tags(form) for form in (respelled, participle))
             verb_context = prev in SUBJECTS or nxt in OBJECTS
             if not adjective or nxt in PRONOUN_OBJECTS or (verb_context and prev not in DETERMINERS):
                 token.out = self.case(token, past)
