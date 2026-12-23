@@ -41,6 +41,13 @@ class NeverChangeMeaning(unittest.TestCase):
         for word in ("thi", "ei", "blot", "atter", "stedse"):
             self.assertEqual(modern(f"og {word} saa"), f"og {word} så", word)
 
+    def test_at_is_the_infinitive_marker_before_old_infinitives(self):
+        engine = Engine("nob")
+        for text, marker in (("for at troe paa den Herre", "for å"), ("som lærte at skyde og løbe", "lærte å"),
+                             ("det farlige arbeide at hale baaden", "arbeide å"), ("At gjentage det er unødigt", "Å "),
+                             ("han troede, at penge var Alt", "trodde, at"), ("jeg ved, at trærne ere høie", "vet, at")):
+            self.assertIn(marker, engine.modernise(text).text)
+
     def test_rule_traps(self):
         self.assertEqual(modern("han vil tage det"), "han vil ta det")
         self.assertEqual(modern("med Hovedet"), "med hodet")

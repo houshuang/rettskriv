@@ -11,6 +11,11 @@ For each n in `questions`, write the form today's bokmål needs in that sentence
 - Among forms today's bokmål allows, take the usual one: *-ede* rather than *-ete* (*de forsamlede*), *-et* rather than
   *-a* (*kastet*). Where a verb has both *-et/-ede* and *-t/-d(e)* (*innøvet, innøvd*), take the ending nearest the print.
 - A participle after *være* or *bli* takes no ending, also in the plural (*de ble forskrekket*).
+- Old verb forms take their modern ending: plural present (*Høgene have* → *har*, *Mange troe* → *tror*), plural past
+  (*vare* → *var*). Neuter plurals take none (*varme lande* → *land*, *flere digte* → *dikt*), others do (*love* → *lover*).
+- *I, Eder, Eders* are *dere, dere, deres*, also to one person. *Enda* strengthens a comparative or adds more of something,
+  *ennå* is time (*ennå i sju år*). *Ilde* is *ille*, and *end* meaning still is *ennå*.
+- A wish or instruction in the third person keeps the base form (*Gud velsigne deg*, *læreren la barna lese*).
 - the printed form itself, when it is right today, is a name or another language, is cited as a word, or has no
   modern form.
 - Keep the capital only where bokmål has one in that place.

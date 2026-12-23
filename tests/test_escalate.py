@@ -14,7 +14,7 @@ def question(n, printed, to=None, choices=()):
 
 class Escalate(unittest.TestCase):
     def test_only_what_no_answer_settles_is_passed_on(self):
-        doubt = {"from": "udmærkede", "to": "udmærkede"}
+        doubt = {"from": "udmærkede", "to": "udmærkede", "why": "ambiguous"}
         row = {"to": "udmærkede", "kind": "weak-past", "p": 0.6, "choice": "utmerket"}
         self.assertFalse(escalate.settled([row], doubt))
         self.assertTrue(escalate.settled([{**row, "p": 0.8}], doubt))
@@ -24,13 +24,20 @@ class Escalate(unittest.TestCase):
 
     def test_an_unsure_answer_settles_a_word_it_agrees_on(self):
         tags = Engine("nob").bank.tags
-        def ask(printed, now, choice):
+        def ask(printed, now, choice, why="grammar"):
             return escalate.settled([{"to": now, "kind": "inflection", "p": 0.5, "choice": choice}],
-                                    {"from": printed, "to": now}, tags)
+                                    {"from": printed, "to": now, "why": why}, tags)
         self.assertTrue(ask("kastede", "kastet", "kastet"))
         self.assertTrue(ask("ønskede", "ønsket", "ønskte"))
         self.assertFalse(ask("frygtede", "fryktet", "fryktede"))
         self.assertFalse(ask("ordnede", "ordnede", "ordnede"))
+        self.assertTrue(ask("ved", "ved", "ved", "lexicon-keep:core.csv:291"))
+
+    def test_a_word_the_dictionary_lacks_may_take_modern_letters(self):
+        engine = Engine("nob")
+        self.assertTrue(escalate.usable("gårde", question(1, "gaarde", choices=["gaarde"]), engine))
+        self.assertTrue(escalate.usable("skjendte", question(1, "skjændte", choices=["skjændte"]), engine))
+        self.assertFalse(escalate.usable("skoge", question(1, "skove", choices=["skove"]), engine))
 
     def test_the_reader_sees_the_text_with_its_open_words_marked(self):
         text = {"book": "b", "year": 1850, "before": "", "after": "", "text": "en udmærkede Mand",

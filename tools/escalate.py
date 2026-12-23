@@ -34,12 +34,13 @@ WORDS = re.compile(r"[^\W\d_]+(?:[ -][^\W\d_]+)*")
 def settled(rows: list[dict], doubt: dict, tags=lambda form: frozenset()) -> bool:
     """Whether this doubt needs no reader. A stored answer that is sure enough settles it. So does an unsure
     one that agrees with a form the engine chose, or differs only in a variant of the same inflection
-    (ønsket, ønskte): the two were reached separately. A word still as printed has only one witness."""
+    (ønsket, ønskte): the two were reached separately. A word still as printed has only one witness,
+    unless a lexicon row says to keep it."""
     limits = decisions.THRESHOLDS["nob"]
     rows = [r for r in rows if r["to"] == doubt["to"]]
     if any(r["kind"] == "read" or r["p"] >= limits.get(r["kind"], 1.01) and not r.get("review") for r in rows):
         return True
-    if not rows or doubt["to"].lower() == doubt["from"].lower():
+    if not rows or doubt["to"].lower() == doubt["from"].lower() and not doubt["why"].startswith("lexicon"):
         return False
     choice, now = max(rows, key=lambda r: r["p"])["choice"].lower(), doubt["to"].lower()
     shared = tags(choice) & tags(now)
@@ -49,7 +50,7 @@ def settled(rows: list[dict], doubt: dict, tags=lambda form: frozenset()) -> boo
 
 def open_questions(job: tuple) -> list[dict]:
     """The texts of one book that hold open questions, each with its questions."""
-    book, form, kinds = job
+    book, form, kinds, ruled = job
     data = corpus.load(book)
     default = corpus.LANGUAGE.get(data["book"].get("language"), "nob")
     plans = labels.book_plan(data, labels.load(book), default)  # as tools/build.py reads the book
@@ -76,6 +77,7 @@ def open_questions(job: tuple) -> list[dict]:
                                       run_in=run_in and not verse)
             questions = [d for d in doubts(engine, result.tokens)
                          if d["kind"] in kinds and form.search(d["from"].lower())
+                         and (ruled or d["from"].lower() not in decisions.UNDECIDED["nob"])
                          and not settled(rows[item["id"], key, here, d["at"]], d, engine.bank.tags)]
             if questions:
                 found.append({"book": book, "year": engine.year, "piece": item["id"], "path": key, "hash": here,
@@ -85,11 +87,11 @@ def open_questions(job: tuple) -> list[dict]:
     return found
 
 
-def packets(name: str, form: str, kinds: set[str], books: list[str], size: int) -> None:
+def packets(name: str, form: str, kinds: set[str], books: list[str], size: int, ruled: bool) -> None:
     folder = OUT / name
     if folder.exists():
         raise SystemExit(f"{folder} exists; choose another name")
-    jobs = [(book, re.compile(form), kinds) for book in books or corpus.books()]
+    jobs = [(book, re.compile(form), kinds, ruled) for book in books or corpus.books()]
     with ProcessPoolExecutor(4) as pool:
         texts = [text for found in pool.map(open_questions, jobs) for text in found]
     folder.mkdir(parents=True)
@@ -135,10 +137,11 @@ def clipped(text: str, end: bool = False) -> str:
 
 
 def usable(form: object, question: dict, engine) -> bool:
-    """A listed option, the printed word, or a word modern bokmål has."""
+    """A listed option, the printed word, a word modern bokmål has, or the printed word in modern letters (av gårde)."""
     if not isinstance(form, str) or not WORDS.fullmatch(form):
         return False
-    known = {question["from"].lower(), *(c.lower() for c in question["choices"])}
+    printed = question["from"].lower()
+    known = {printed, printed.replace("aa", "å").replace("æ", "e"), *(c.lower() for c in question["choices"])}
     return form.lower() in known or all(engine.bank.common(w) for w in re.split(r"[ -]", form.lower()))
 
 
@@ -183,13 +186,15 @@ def main() -> None:
     make.add_argument("--name", required=True)
     make.add_argument("--form", default="", help="only printed words matching this pattern")
     make.add_argument("--kinds", default="inflection,reading")
+    make.add_argument("--ruled", action="store_true",
+                      help="also the words left to the rules because the model reads them badly (decisions.UNDECIDED)")
     make.add_argument("--size", type=int, default=120, help="questions per packet")
     commands.add_parser("store").add_argument("--name", required=True)
     args = parser.parse_args()
     if args.command == "store":
         store(args.name)
     else:
-        packets(args.name, args.form, set(args.kinds.split(",")), args.books, args.size)
+        packets(args.name, args.form, set(args.kinds.split(",")), args.books, args.size, args.ruled)
 
 
 if __name__ == "__main__":
