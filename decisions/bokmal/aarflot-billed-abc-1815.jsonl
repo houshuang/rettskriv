@@ -40,6 +40,7 @@
 {"piece": "027", "path": "blocks/1/lines", "hash": "df9821b00f1b", "at": 40, "from": "sig", "to": "seg", "kind": "reading", "choice": "seg", "p": 0.853}
 {"piece": "027", "path": "blocks/1/lines", "hash": "df9821b00f1b", "at": 44, "from": "ved", "to": "ved", "kind": "reading", "choice": "ved", "p": 0.881}
 {"piece": "027", "path": "blocks/19/text", "hash": "d8931f829a3a", "at": 3, "from": "sammenføiede", "to": "sammenføiede", "kind": "weak-past", "choice": "sammenføyde", "p": 0.447}
+{"piece": "027", "path": "blocks/19/text", "hash": "d8931f829a3a", "at": 3, "from": "sammenføiede", "to": "sammenføiede", "kind": "read", "choice": "sammenføyede", "p": 1.0}
 {"piece": "028", "path": "blocks/0/text", "hash": "fec471eb83b1", "at": 3, "from": "eb", "to": "eb", "kind": "reading", "choice": "eb", "p": 0.905}
 {"piece": "028", "path": "blocks/0/text", "hash": "fec471eb83b1", "at": 9, "from": "ob", "to": "ob", "kind": "reading", "choice": "ob", "p": 0.888}
 {"piece": "028", "path": "blocks/6/text", "hash": "65bbf4b3d7e6", "at": 6, "from": "zy", "to": "zy", "kind": "reading", "choice": "sy", "p": 0.511}
@@ -204,6 +205,7 @@
 {"piece": "040", "path": "blocks/1/text", "hash": "4e054ec3f6d6", "at": 102, "from": "Tal", "to": "tall", "kind": "reading", "choice": "tall", "p": 0.951}
 {"piece": "040", "path": "blocks/1/text", "hash": "4e054ec3f6d6", "at": 127, "from": "ere", "to": "er", "kind": "inflection", "choice": "er", "p": 0.96}
 {"piece": "040", "path": "blocks/10/text", "hash": "1b957046569c", "at": 37, "from": "hundrede", "to": "hundre", "kind": "reading", "choice": "hundrede", "p": 0.515}
+{"piece": "040", "path": "blocks/10/text", "hash": "1b957046569c", "at": 37, "from": "hundrede", "to": "hundre", "kind": "read", "choice": "hundre", "p": 1.0}
 {"piece": "040", "path": "blocks/11/text", "hash": "581770601bb0", "at": 25, "from": "betyder", "to": "betyr", "kind": "inflection", "choice": "betyr", "p": 0.987}
 {"piece": "040", "path": "blocks/11/text", "hash": "581770601bb0", "at": 106, "from": "bemærker", "to": "bemerker", "kind": "inflection", "choice": "bemerker", "p": 0.868}
 {"piece": "040", "path": "blocks/13/text", "hash": "7549b8e781eb", "at": 53, "from": "hundrede", "to": "hundre", "kind": "reading", "choice": "hundre", "p": 0.928}

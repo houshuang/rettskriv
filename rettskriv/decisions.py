@@ -23,7 +23,8 @@ DECISIONS = ROOT / "decisions"
 # (tools/kept_decide.py); set on half the books and checked on the other half, 22 Dec 2026
 # weak-past: -ede words the engine leaves because they are a past tense or a participle
 # (begrundede); there is no engine answer to overrule, so a less certain one is enough
-THRESHOLDS = {"nob": {"weak-past": 0.7, "reading": 0.9, "inflection": 0.8, "capital": 0.95, "kept-word": 0.7, "kept-verb": 0.9},
+# read: an agent read the paragraph (tools/escalate.py); it answers what the model left open
+THRESHOLDS = {"nob": {"read": 1.0, "weak-past": 0.7, "reading": 0.9, "inflection": 0.8, "capital": 0.95, "kept-word": 0.7, "kept-verb": 0.9},
               "nno": {"reading": 0.8, "inflection": 0.8, "capital": 0.95}}
 # forms whose readings turn on sense or syntax the model judged badly in review (2 Dec 2026):
 # at (å only before an infinitive), vide (vet, vite), andet/anden (annet, andre, annen),
@@ -45,8 +46,8 @@ def path_for(lang: str, book: str, root: Path = DECISIONS) -> Path:
 
 
 def row_key(row: dict) -> tuple:
-    """What a stored row answers: a word may have one row from resolve.py and one from kept_decide.py."""
-    return row["piece"], row["path"], row["hash"], row["at"], row["kind"].startswith("kept-")
+    """What a stored row answers: a word may have one row each from resolve.py, kept_decide.py and escalate.py."""
+    return row["piece"], row["path"], row["hash"], row["at"], row["kind"].startswith("kept-") + 2 * (row["kind"] == "read")
 
 
 def load(lang: str, book: str, root: Path = DECISIONS, thresholds: dict | None = None) -> dict:
@@ -61,10 +62,12 @@ def load(lang: str, book: str, root: Path = DECISIONS, thresholds: dict | None =
         for line in handle:
             row = json.loads(line)
             if (row["choice"] == row["to"] or row.get("review") or row["p"] < thresholds.get(row["kind"], 1.01)
-                    or row["from"].lower() in (UNDECIDED_KEPT if row["kind"].startswith("kept-") else UNDECIDED[lang])):
+                    or row["kind"] != "read" and row["from"].lower() in (UNDECIDED_KEPT if row["kind"].startswith("kept-") else UNDECIDED[lang])):
                 continue
             key = (row["piece"], row["path"], row["hash"])
-            found.setdefault(key, {})[row["at"]] = (row["from"], row["to"], row["choice"], row["kind"])
+            field = found.setdefault(key, {})
+            if field.get(row["at"], ("",) * 4)[3] != "read":
+                field[row["at"]] = (row["from"], row["to"], row["choice"], row["kind"])
     return found
 
 
