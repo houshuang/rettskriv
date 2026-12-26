@@ -125,12 +125,15 @@ remain areas to check when evaluating a new corpus.
 
 ## Reporting back
 
-A finished modern edition shows what rettskriv misses, most reliably when someone has read it against the print.
-`python3 -m tools.report_back texts.jsonl --title "…"` compares the two and writes a report
-with every difference, grouped by form and by the rule behind it. `--evidence read|partly|machine` records how
-far the text was checked, and each paragraph can carry a link to its page. The report only proposes:
-forms still go through the audit. [`skill/rettskriv/SKILL.md`](skill/rettskriv/SKILL.md) tells
-coding agents how to use the tool and when to report.
+Found something wrong? [Open an issue](https://github.com/houshuang/rettskriv/issues) with whatever you have: one word,
+a list of corrections, or an old and a finished text of a whole book. It need not be proofread or put in any format.
+Say, if you know, which book it is and how far the text was checked against the print. Issues are public, so
+leave out private text and text still in copyright.
+
+The analysis is ours to do; [`docs/briefs/reports.md`](docs/briefs/reports.md) describes it. For two texts,
+`python3 -m tools.report_back texts.jsonl --title "…"` lists every difference, grouped by form and by the rule
+behind it. A report only proposes: forms still go through the audit.
+[`skill/rettskriv/SKILL.md`](skill/rettskriv/SKILL.md) tells coding agents how to use the tool and hand in a report.
 
 ## How it works
 
