@@ -1,8 +1,11 @@
-"""Compare rettskriv's output with a text someone has corrected against the print, and write a report.
+"""Compare rettskriv's output with a finished modern text, and write a report.
 
-    python3 -m tools.report_back texts.jsonl --title "Bugge, 1835-1839" --year 1839 --nouncaps
+    python3 -m tools.report_back texts.jsonl --title "Bugge, 1835-1839" --year 1839 --nouncaps --evidence read
 
-texts.jsonl has one paragraph per line: {"id", "printed", "final"}, in book order. The report folder
+texts.jsonl has one paragraph per line: {"id", "printed", "final"}, in book order. Two more fields are optional:
+"page", a link to the scan or a page number, and "checked", which is true when somebody compared the whole
+paragraph with the print, or a list of the printed words that somebody did. --evidence says how far the finished
+text as a whole can be trusted, and --source where the print and the editions are. The report folder
 (default out/reports/<date>-<title>, outside Git) gets REPORT.md, differences.jsonl, forms.csv and a
 copy of the texts. Everything in it is a proposal: nothing here changes a lexicon or a rule.
 """
@@ -23,6 +26,12 @@ from rettskriv import book_engine
 
 ROOT = Path(__file__).resolve().parent.parent
 WORD = re.compile(r"\w+")
+EVIDENCE = {
+    "read": "The whole finished text was read against the print.",
+    "partly": "Only parts of the finished text were read against the print. Only the places counted as checked were compared.",
+    "machine": "**Nobody has read the finished text against the print.** A model wrote or finished it. A difference is a "
+               "place to look, not an error in rettskriv, and the shares above measure agreement, not accuracy.",
+}
 LEFT, CHANGED, SPOILED = "left as printed", "changed to another form", "changed, print was kept"
 
 
@@ -47,13 +56,16 @@ def align(printed: str, result, final: str):
 
 def compare(records: list[dict], engine) -> tuple[list[dict], Counter]:
     """Every differing place, and counts of words by outcome. Capitals are ignored."""
-    rows, counts = [], Counter()
+    rows, counts, places = [], Counter(), Counter()
     for record in records:
+        checked = record.get("checked", False)
+        looked_at = {w.lower() for w in checked} if isinstance(checked, list) else set()
         result = engine.modernise(record["printed"])
         why = {c["at"]: c["why"] for c in result.changes}
         for source, ours, theirs in align(record["printed"], result, record["final"]):
             old, out, final = (" ".join(m[0] for m in ms) for ms in (source, ours, theirs))
             counts["words"] += len(ours)
+            places[old.lower()] += 1
             needed = old.lower() != final.lower()
             counts["needed a change"] += needed * len(ours)
             if out.lower() == final.lower():
@@ -65,7 +77,11 @@ def compare(records: list[dict], engine) -> tuple[list[dict], Counter]:
             at = source[0].start()
             rows.append({"id": record["id"], "at": at, "printed": old, "rettskriv": out, "final": final, "kind": kind,
                          "why": why.get(at, "kept"),
+                         "checked": checked is True or bool(looked_at & {m[0].lower() for m in source}),
+                         "page": record.get("page"),
                          "context": record["printed"][max(0, at - 60): source[-1].end() + 45].replace("\n", " ")})
+    for row in rows:
+        row["of"] = places[row["printed"].lower()]
     return rows, counts
 
 
@@ -73,19 +89,20 @@ def grouped(rows: list[dict]) -> list[dict]:
     groups = defaultdict(list)
     for row in rows:
         groups[row["printed"].lower(), row["rettskriv"].lower(), row["final"].lower(), row["kind"], row["why"]].append(row)
-    return [{"count": len(v), "printed": k[0], "rettskriv": k[1], "final": k[2], "kind": k[3], "why": k[4],
-             "example": v[0]["context"]} for k, v in sorted(groups.items(), key=lambda x: (-len(x[1]), x[0]))]
+    return [{"count": len(v), "of": v[0]["of"], "checked": sum(r["checked"] for r in v), "printed": k[0], "rettskriv": k[1], "final": k[2], "kind": k[3], "why": k[4],
+             "example": v[0]["context"], "page": v[0]["page"]} for k, v in sorted(groups.items(), key=lambda x: (-len(x[1]), x[0]))]
 
 
 def table(forms: list[dict], limit: int) -> str:
     cell = lambda text: text.replace("|", "\\|")
-    lines = ["| Places | Printed | Rettskriv | Finished | Reason |", "|---:|---|---|---|---|"]
-    lines += [f"| {f['count']} | {cell(f['printed'])} | {cell(f['rettskriv'])} | {cell(f['final'])} | {cell(f['why'])} |"
+    lines = ["| Places | Of | Checked | Printed | Rettskriv | Finished | Reason |", "|---:|---:|---:|---|---|---|---|"]
+    lines += [f"| {f['count']} | {f['of']} | {f['checked']} | {cell(f['printed'])} | {cell(f['rettskriv'])} | {cell(f['final'])} | {cell(f['why'])} |"
               for f in forms[:limit]]
     return "\n".join(lines) + (f"\n\n{len(forms) - limit} more in `forms.csv`." if len(forms) > limit else "")
 
 
-def render(title: str, settings: str, revision: str, rows: list[dict], counts: Counter, first: str | None) -> str:
+def render(title: str, settings: str, revision: str, rows: list[dict], counts: Counter, first: str | None,
+           evidence: str | None = None, sources: list[str] = ()) -> str:
     forms = grouped(rows)
     of = lambda kind: [f for f in forms if f["kind"] == kind]
     share = lambda n, whole: f"{n:,} ({n / whole:.1%})" if whole else str(n)
@@ -109,7 +126,16 @@ def render(title: str, settings: str, revision: str, rows: list[dict], counts: C
 
 - First draft of the finished text: {first or "TODO: rettskriv, a model, or a person"}. Where it was rettskriv,
   errors that both share do not show, and the share above is too high.
+- {EVIDENCE.get(evidence, "TODO: read, partly or machine (`--evidence`)")}
 - Checked against the print by: TODO
+- Places here that somebody compared with the print: {sum(r["checked"] for r in rows):,} of {len(rows):,}.
+
+In the tables, *Of* is how often the printed word stands in the whole text, and *Checked* how many of the places
+somebody compared with the print. `differences.jsonl` has every place{", with its page" if any(r["page"] for r in rows) else ""}.
+
+## Where to look
+
+{chr(10).join(f"- {s}" for s in sources) or "TODO: the scan, and the finished edition"}
 
 ## Changed where the finished text keeps the print
 
@@ -166,6 +192,8 @@ def main(argv: list[str] | None = None) -> Path:
     parser.add_argument("--year", type=int)
     parser.add_argument("--nouncaps", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--first-draft", help="who made the first draft of the finished text")
+    parser.add_argument("--evidence", choices=tuple(EVIDENCE), help="how far the finished text was read against the print")
+    parser.add_argument("--source", action="append", default=[], help="scan, EPUB or text; repeat for each")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     records = read(args.texts)
@@ -181,11 +209,12 @@ def main(argv: list[str] | None = None) -> Path:
     with (out / "differences.jsonl").open("w", encoding="utf-8") as fh:
         fh.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
     with (out / "forms.csv").open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, ["count", "printed", "rettskriv", "final", "kind", "why", "example"], lineterminator="\n")
+        writer = csv.DictWriter(fh, ["count", "of", "checked", "printed", "rettskriv", "final", "kind", "why", "example", "page"], lineterminator="\n")
         writer.writeheader()
         writer.writerows(grouped(rows))
     settings = f"lang={args.lang}, year={args.year}, nouncaps={engine.nouncaps}"
-    (out / "REPORT.md").write_text(render(args.title, settings, revision(), rows, counts, args.first_draft), encoding="utf-8")
+    (out / "REPORT.md").write_text(render(args.title, settings, revision(), rows, counts, args.first_draft,
+                                           args.evidence, args.source), encoding="utf-8")
     print(out / "REPORT.md")
     print(", ".join(f"{k}: {v}" for k, v in counts.items()))
     return out

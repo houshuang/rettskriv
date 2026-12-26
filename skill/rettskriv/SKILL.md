@@ -1,6 +1,6 @@
 ---
 name: rettskriv
-description: Modernise the spelling of historical Norwegian text (Dano-Norwegian or riksmål to bokmål, landsmål to nynorsk, about 1800–1930) with the rettskriv tool, and report back what it got wrong when the result has been read closely against the print. Use when making a modern-spelling edition, e-book or reading text from an old Norwegian book, or when checking a hand-modernised text for missed old spellings. Triggers on "rettskriv", "modernise the spelling", "moderniser", "modern Norwegian spelling", "gammel rettskrivning", "Dano-Norwegian".
+description: Modernise the spelling of historical Norwegian text (Dano-Norwegian or riksmål to bokmål, landsmål to nynorsk, about 1800–1930) with the rettskriv tool, and report back where the finished text differs, with how far it was checked against the print. Use when making a modern-spelling edition, e-book or reading text from an old Norwegian book, or when checking a hand-modernised text for missed old spellings. Triggers on "rettskriv", "modernise the spelling", "moderniser", "modern Norwegian spelling", "gammel rettskrivning", "Dano-Norwegian".
 ---
 
 # Rettskriv
@@ -32,28 +32,51 @@ result = reader.modernise(paragraph)          # result.text, result.changes [{"a
     shall" in old print), *have*, *vist*, words in *-ede*, and plural verbs after *der* and *som*.
   - Checker: modernise the text yourself, keeping every word, then run the report below and settle each difference
     against the print. The report's first table shows spellings you may have missed.
+- **A book to read that nobody will proofread:** first draft, then a larger model finishes it from the print and the draft,
+  one stretch at a time, with orders to keep every word. Then check, for the whole book: align each paragraph with the
+  print and undo every added, dropped or swapped word; list each printed word that came out in more than one way; list
+  output words that the word bank lacks; let a model of another family report errors, and settle each against the print.
+  Then report with `--evidence machine`.
 - Do not modernise a whole book freely with no check. A dropped sentence or a smoothed phrase is hard to notice.
 
 ## Report back
 
-Do this when, and only when, the whole text has been read against the print. An unread text teaches nothing.
+Do this for every book you finish, also when nobody has read the text against the print. Say how far it was
+checked, and pass on what you know, so that a later round on rettskriv can go to the print itself. Do not ask the
+user to proofread first.
 
-1. Write `texts.jsonl`, one paragraph or note per line, in book order: `{"id", "printed", "final"}`.
-2. Run, from a current checkout:
+| `--evidence` | When | What a difference means |
+|---|---|---|
+| `read` | the whole finished text was read against the print | probably an error in rettskriv |
+| `partly` | some of it was | as above where `checked`, otherwise a lead |
+| `machine` | a model wrote or finished it, with samples or none | a lead only |
+
+Skip the report only when the finished text is rettskriv's own output: then there is nothing to compare.
+
+1. Write `texts.jsonl`, one paragraph or note per line, in book order: `{"id", "printed", "final"}`. Add when you can:
+   - `"page"`: a link to the scan page, or the page number. Match the paragraph's first words with the page's text.
+   - `"checked"`: `true` when you compared the whole paragraph with the print, or a list of the printed words you
+     checked there. Agreement between models is not a check, and neither is a rule that you applied to every place.
+2. Run, from a current checkout, with the same `data/cache/` as the first draft (otherwise run `prepare` first):
 
    ```sh
-   python3 -m tools.report_back texts.jsonl --title "Bugge 1835-1839" --year 1839 --nouncaps --first-draft rettskriv
+   python3 -m tools.report_back texts.jsonl --title "Bugge 1835-1839" --year 1839 --nouncaps \
+     --evidence machine --first-draft "rettskriv, then Gemini 3.1 Pro" \
+     --source "Scan: https://www.nb.no/items/..." --source "EPUB: /path/to/book.epub"
    ```
 
    It writes `out/reports/<date>-<title>/`, outside Git: `REPORT.md`, `differences.jsonl`, `forms.csv` and the
    texts. In a worktree, pass `--out ~/src/rettskriv/out/reports/<date>-<title>` so the report outlives it.
+   Give a `--source` for the scan, the page images, the old-spelling text and the finished edition. Use paths that will last.
 3. Read the tables. Correct the slips they show in the book, then run it again with a new `--out`.
-4. Fill in the TODO parts of `REPORT.md`, and nothing more:
-   - who read the text against the print, and who made the first draft
-   - suspected bugs: a pattern with three places, not single words
-   - editorial choices, so that nobody audits them
+4. Fill in the TODO parts of `REPORT.md`:
+   - who or what checked the text, how, and against what (page image or transcription), and how good the transcription is
+   - suspected bugs: a pattern with three places, not single words. Look for a word that is respelled in some places and
+     not in others, and try the pattern in a short sentence to find the rule behind it.
+   - editorial choices, so that nobody audits them, and words you gave one spelling by rule
    - slips found in the book
-5. Tell the user the report's path, the share of needed changes it made, and the suspected bugs.
+5. Tell the user the report's path, its evidence level, the share of needed changes rettskriv made, and the suspected
+   bugs. For `machine`, call the share agreement, not accuracy.
 
 **A report only proposes.** Do not edit `lexicon/` or the rules from it. The finished text is no independent answer
 key: when rettskriv made the first draft, errors that both share do not show.
@@ -84,7 +107,17 @@ Three steps, each only for what the one before leaves open. Never have an agent 
 
 ## Working through reports
 
-Only when the user asks for it. New forms go through the usual audit (`docs/how-it-works.md`, `docs/briefs/audit.md`).
+Only when the user asks for it. Read all of `out/reports/*/REPORT.md` first, and begin with the suspected bugs and with forms
+that differ in several books. Then use the evidence level:
+
+- `read`, or a row with `checked`: take the finished form as the likely answer.
+- `machine`: the finished form is only a suggestion. Open the row's `page`, or the page image or EPUB under *Where to look*, and read
+  the place before you propose anything. For a frequent form, read a few places spread over the book, not all.
+- Never count a `machine` text as a gold text or use it to measure the engine.
+
+Write in the report what you settled and in which commit, so that the next round does not repeat it.
+
+New forms go through the usual audit (`docs/how-it-works.md`, `docs/briefs/audit.md`).
 A rule change needs a failing test first, then a replay over all the school books: one author says little about the
 others. `tools/replay_book.py` replays one book with either version. Judge a sample of the places that differ, and run
 `python3 -m tools.gold` with and without `--labels --decisions`.
