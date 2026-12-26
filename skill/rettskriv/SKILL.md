@@ -1,6 +1,6 @@
 ---
 name: rettskriv
-description: Modernise the spelling of historical Norwegian text (Dano-Norwegian or riksmål to bokmål, landsmål to nynorsk, about 1800–1930) with the rettskriv tool, and report back what it got wrong when the result has been read closely against the print. Use when making a modern-spelling edition, e-book or reading text from an old Norwegian book, or when checking a hand-modernised text for missed old spellings. Triggers on "rettskriv", "modernise the spelling", "moderniser", "modern Norwegian spelling", "gammel rettskrivning", "Dano-Norwegian".
+description: Modernise the spelling of historical Norwegian text (Dano-Norwegian or riksmål to bokmål, landsmål to nynorsk, about 1800–1930) with the rettskriv tool, and hand in whatever you noticed about its output, from one wrong word to a whole finished book. Use when making a modern-spelling edition, e-book or reading text from an old Norwegian book, when checking a hand-modernised text for missed old spellings, or when someone wants to report something rettskriv got wrong. Triggers on "rettskriv", "modernise the spelling", "moderniser", "modern Norwegian spelling", "gammel rettskrivning", "Dano-Norwegian".
 ---
 
 # Rettskriv
@@ -30,33 +30,42 @@ result = reader.modernise(paragraph)          # result.text, result.changes [{"a
 - **One book that will be read closely:** use it as first draft or as checker.
   - First draft: correct its output against the print. Look hardest at *kunne/ville/skulle* (often "can, will,
     shall" in old print), *have*, *vist*, words in *-ede*, and plural verbs after *der* and *som*.
-  - Checker: modernise the text yourself, keeping every word, then run the report below and settle each difference
-    against the print. The report's first table shows spellings you may have missed.
+  - Checker: modernise the text yourself, keeping every word, then compare it with rettskriv's output
+    (`tools/report_back.py`) and settle each difference against the print. The first table of its report shows
+    spellings you may have missed.
+- **A book to read that nobody will proofread:** first draft, then a larger model finishes it from the print and the draft,
+  one stretch at a time, with orders to keep every word. Then check, for the whole book: align each paragraph with the
+  print and undo every added, dropped or swapped word; list each printed word that came out in more than one way; list
+  output words that the word bank lacks; let a model of another family report errors, and settle each against the print.
 - Do not modernise a whole book freely with no check. A dropped sentence or a smoothed phrase is hard to notice.
 
 ## Report back
 
-Do this when, and only when, the whole text has been read against the print. An unread text teaches nothing.
+Hand in whatever you have, in whatever form you have it. The analysis is done later, on rettskriv's side. One wrong
+word is worth reporting, and so is a finished book that nobody has proofread. Do not proofread, align texts, count
+errors or look for causes just for the report, and do not ask the user to.
 
-1. Write `texts.jsonl`, one paragraph or note per line, in book order: `{"id", "printed", "final"}`.
-2. Run, from a current checkout:
+Useful, all optional:
 
-   ```sh
-   python3 -m tools.report_back texts.jsonl --title "Bugge 1835-1839" --year 1839 --nouncaps --first-draft rettskriv
-   ```
+- words or sentences that came out wrong, or that rettskriv left in old spelling
+- the old text and the finished text, as they are: EPUB, TXT, JSON, a link
+- a link to the scan, or the page
+- your own notes, lists of corrections, or the user's remarks in their own words
 
-   It writes `out/reports/<date>-<title>/`, outside Git: `REPORT.md`, `differences.jsonl`, `forms.csv` and the
-   texts. In a worktree, pass `--out ~/src/rettskriv/out/reports/<date>-<title>` so the report outlives it.
-3. Read the tables. Correct the slips they show in the book, then run it again with a new `--out`.
-4. Fill in the TODO parts of `REPORT.md`, and nothing more:
-   - who read the text against the print, and who made the first draft
-   - suspected bugs: a pattern with three places, not single words
-   - editorial choices, so that nobody audits them
-   - slips found in the book
-5. Tell the user the report's path, the share of needed changes it made, and the suspected bugs.
+**Stian's projects:** make `~/src/rettskriv/out/reports/<yyyymmdd>-<short-title>/` (outside Git) with a `NOTE.md`, and copy
+the files into it. For large files, give paths that will last.
 
-**A report only proposes.** Do not edit `lexicon/` or the rules from it. The finished text is no independent answer
-key: when rettskriv made the first draft, errors that both share do not show.
+**Everyone else:** open an issue at https://github.com/houshuang/rettskriv/issues. Issues are public: show the user the
+text first, and post it only when they agree. Leave out private text and text that is still in copyright.
+
+In the note, write what you know of this, and "unknown" for the rest:
+
+- the book, its year, and the rettskriv commit and settings
+- who or what made the finished text, and whether rettskriv's output was the first draft
+- **how far it was checked against the print, by whom.** "Not at all" is a good answer. A guess that sounds like a check
+  is the one thing that does harm.
+
+Then tell the user where the report is. Do not edit `lexicon/` or the rules from it.
 
 ## Words the tool cannot settle
 
@@ -84,10 +93,4 @@ Three steps, each only for what the one before leaves open. Never have an agent 
 
 ## Working through reports
 
-Only when the user asks for it. New forms go through the usual audit (`docs/how-it-works.md`, `docs/briefs/audit.md`).
-A rule change needs a failing test first, then a replay over all the school books: one author says little about the
-others. `tools/replay_book.py` replays one book with either version. Judge a sample of the places that differ, and run
-`python3 -m tools.gold` with and without `--labels --decisions`.
-
-A stored answer in `decisions/` applies only while the engine gives the output it was asked about. A rule change
-therefore switches off answers without a warning: count them, and carry them over or ask again.
+Only when the user asks for it. Follow `docs/briefs/reports.md`.
